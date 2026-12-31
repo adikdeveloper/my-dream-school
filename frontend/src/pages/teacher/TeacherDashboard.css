@@ -1769,3 +1769,43 @@
     padding-bottom: 24px;
   }
 }
+
+/* ---------- Tarif (Free / Pro) belgilari ---------- */
+.td-app .user-plan-pill {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.2);
+  color: #cbd5e1;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.td-app .user-plan-pill.is-pro {
+  background: rgba(217, 164, 65, 0.22);
+  color: #f1c775;
+}
+
+.teacher-shell .sidebar-plan-pill {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.16);
+  color: #94a3b8;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.teacher-shell .sidebar-plan-pill.is-pro {
+  background: rgba(217, 164, 65, 0.18);
+  color: #f1c775;
+}

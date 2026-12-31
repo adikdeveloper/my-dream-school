@@ -62,6 +62,12 @@ const apiService = {
     return response.data;
   },
 
+  // Joriy foydalanuvchining tarif rejasini o'zgartirish (free / pro)
+  updateMyPlan: async (plan) => {
+    const response = await api.put('/auth/plan', { plan });
+    return response.data;
+  },
+
   deleteUser: async (id) => {
     const response = await api.delete(`/users/${id}`);
     return response.data;

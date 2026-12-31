@@ -156,6 +156,7 @@
 .heroMeta {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 5px;
 }
@@ -163,6 +164,39 @@
 .username {
   color: #98a2b3;
   font-size: 10.5px;
+}
+
+.planBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 99px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.planBadgeFree {
+  border: 1px solid #dbe4f5;
+  background: #f1f6ff;
+  color: #2f6fdb;
+}
+
+.planBadgePro {
+  border: 1px solid #e7c98a;
+  background: #fdf5e3;
+  color: #a16a0f;
+}
+
+.planTextPro {
+  color: #a16a0f !important;
+  font-weight: 750 !important;
+}
+
+.planTextFree {
+  color: #2f6fdb !important;
+  font-weight: 750 !important;
 }
 
 .heroContacts {

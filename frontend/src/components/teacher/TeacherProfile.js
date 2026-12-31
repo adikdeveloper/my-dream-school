@@ -77,6 +77,8 @@ const TeacherProfile = () => {
 
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username || "O'qituvchi";
   const roleLabel = ROLE_LABELS[user?.role] || user?.role || "O'qituvchi";
+  const isPro = user?.plan === 'pro';
+  const planLabel = isPro ? 'Pro' : 'Free';
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -262,6 +264,9 @@ const TeacherProfile = () => {
           <h2>{fullName}</h2>
           <div className={styles.heroMeta}>
             <span className="td-chip td-chip--gold">{roleLabel}</span>
+            <span className={`${styles.planBadge} ${isPro ? styles.planBadgePro : styles.planBadgeFree}`}>
+              <TeacherUiIcon name={isPro ? 'sparkle' : 'star'} size={12} /> {planLabel} tarif
+            </span>
             {user?.username && <span className={styles.username}>@{user.username}</span>}
           </div>
           <div className={styles.heroContacts}>
@@ -405,6 +410,10 @@ const TeacherProfile = () => {
               <div>
                 <span>Rol</span>
                 <strong>{roleLabel}</strong>
+              </div>
+              <div>
+                <span>Tarif</span>
+                <strong className={isPro ? styles.planTextPro : styles.planTextFree}>{planLabel}</strong>
               </div>
               <div>
                 <span>Ro'yxatdan o'tgan</span>

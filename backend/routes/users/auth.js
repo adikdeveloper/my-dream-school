@@ -238,7 +238,8 @@ router.post('/register', optionalAuth, upload.single('profileImage'), [
         phone: user.phone,
         firstName: user.firstName,
         lastName: user.lastName,
-        role: user.role
+        role: user.role,
+        plan: user.plan === 'pro' ? 'pro' : 'free'
       }
     });
   } catch (error) {
@@ -346,7 +347,8 @@ router.post('/login', verifyRecaptcha({ action: 'login' }), [
         lastName: user.lastName,
         role: user.role,
         profileImage: user.profileImage,
-        classId: user.classId
+        classId: user.classId,
+        plan: user.plan === 'pro' ? 'pro' : 'free'
       }
     });
   } catch (error) {
@@ -366,10 +368,47 @@ router.get('/me', auth, async (req, res) => {
       .populate('subjects', 'name code')
       .populate('classes', 'name grade section');
 
-    res.json(user);
+    if (!user) {
+      return res.status(404).json({ message: 'Foydalanuvchi topilmadi' });
+    }
+
+    const userData = user.toObject();
+    userData.plan = userData.plan === 'pro' ? 'pro' : 'free';
+    res.json(userData);
   } catch (error) {
     // Error is logged by error handling middleware
     res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// @route   PUT /api/auth/plan
+// @desc    Joriy foydalanuvchi tarif rejasini o'zgartirish (free / pro)
+// @access  Private
+router.put('/plan', auth, async (req, res) => {
+  try {
+    const plan = String(req.body?.plan || '').trim().toLowerCase();
+    if (!['free', 'pro'].includes(plan)) {
+      return res.status(400).json({ message: "Tarif noto'g'ri. Faqat free yoki pro bo'lishi mumkin" });
+    }
+
+    const updated = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: { plan, planUpdatedAt: new Date() } },
+      { new: true, runValidators: true }
+    ).select('plan planUpdatedAt');
+
+    if (!updated) {
+      return res.status(404).json({ message: 'Foydalanuvchi topilmadi' });
+    }
+
+    res.json({
+      message: 'Tarif saqlandi',
+      plan: updated.plan,
+      planUpdatedAt: updated.planUpdatedAt
+    });
+  } catch (error) {
+    console.error('Plan update error:', error);
+    res.status(500).json({ message: "Tarifni saqlashda xatolik yuz berdi" });
   }
 });
 

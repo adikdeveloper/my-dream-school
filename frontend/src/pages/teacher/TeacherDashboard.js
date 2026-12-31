@@ -18,6 +18,7 @@ import QuarterGrades from '../../components/admin/QuarterGrades';
 import TeacherCoins from '../../components/teacher/TeacherCoins';
 import TeacherSalary from '../../components/teacher/TeacherSalary';
 import TeacherProfile from '../../components/teacher/TeacherProfile';
+import TeacherTariffs from '../../components/teacher/TeacherTariffs';
 import TeacherAI from '../../components/teacher/TeacherAI';
 import Substitutions from '../../components/common/Substitutions';
 import ChatPage from '../../components/chat/ChatPage';
@@ -63,6 +64,14 @@ const NAV_SECTIONS = [
       { path: '/teacher/ai', label: 'AI yordamchi', icon: 'ai' },
       { path: '/teacher/chat', label: 'Chat', icon: 'chat' },
       { path: '/teacher/reports', label: 'Hisobotlar', icon: 'report' }
+    ]
+  },
+  {
+    key: 'tariffs',
+    label: 'Tariflar',
+    icon: 'star',
+    items: [
+      { path: '/teacher/tariffs', label: 'Tarif rejalari', icon: 'star' }
     ]
   },
   {
@@ -164,6 +173,8 @@ const TeacherDashboard = () => {
 
   const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username || "O'qituvchi";
   const roleLabel = user?.role === 'teacher' ? "O'qituvchi" : (user?.role || "O'qituvchi");
+  const isPro = user?.plan === 'pro';
+  const planLabel = isPro ? 'Pro' : 'Free';
 
   const toggleSubMenu = (sectionKey) => {
     setOpenSubMenus((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }));
@@ -248,7 +259,10 @@ const TeacherDashboard = () => {
               </div>
               <div className="user-details">
                 <span className="user-name">{fullName}</span>
-                <span className="user-role">{roleLabel}</span>
+                <span className="user-role">
+                  {roleLabel}
+                  <span className={`user-plan-pill ${isPro ? 'is-pro' : ''}`}>{planLabel}</span>
+                </span>
               </div>
             </div>
             <button
@@ -282,6 +296,7 @@ const TeacherDashboard = () => {
                 {!profileImageUrl && <span>{initials}</span>}
               </div>
               <span className="brand-text">{fullName}</span>
+              <span className={`sidebar-plan-pill ${isPro ? 'is-pro' : ''}`}>{planLabel}</span>
             </div>
           </div>
 
@@ -353,6 +368,7 @@ const TeacherDashboard = () => {
               <Route path="/coins" element={<TeacherCoins />} />
               <Route path="/salary" element={<TeacherSalary />} />
               <Route path="/profile" element={<TeacherProfile />} />
+              <Route path="/tariffs" element={<TeacherTariffs />} />
               <Route path="*" element={<Navigate to="/teacher" replace />} />
             </Routes>
           </div>

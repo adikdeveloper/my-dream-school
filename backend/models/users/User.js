@@ -143,6 +143,16 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+  // Tarif rejasi: free (asosiy) yoki pro (AI imkoniyatlari bilan)
+  plan: {
+    type: String,
+    enum: ['free', 'pro'],
+    default: 'free'
+  },
+  planUpdatedAt: {
+    type: Date,
+    default: null
+  },
   // Last viewed timestamps for notifications
   lastViewed: {
     homework: {

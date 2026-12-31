@@ -1,0 +1,347 @@
+/* ============================================================
+   O'qituvchi — Tariflar (Free / Pro)
+   ============================================================ */
+.tariffs-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tariffs-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.tariffs-eyebrow {
+  margin: 0 0 5px;
+  color: #b98625;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tariffs-title {
+  margin: 0;
+  color: #0b1f3a;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+}
+
+.tariffs-subtitle {
+  margin: 6px 0 0;
+  max-width: 620px;
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tariffs-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px 9px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.tariffs-current.is-pro {
+  border-color: #e7c98a;
+  background: linear-gradient(135deg, #fffaf0, #fff4dc);
+}
+
+.tariffs-current-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #f2f4f7;
+  color: #667085;
+}
+
+.tariffs-current.is-pro .tariffs-current-icon {
+  background: #f8efdc;
+  color: #b98625;
+}
+
+.tariffs-current-label {
+  display: block;
+  color: #98a2b3;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tariffs-current-name {
+  display: block;
+  color: #0b1f3a;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.tariffs-current.is-pro .tariffs-current-name {
+  color: #8a5a0f;
+}
+
+/* ---------- Cards ---------- */
+.tariffs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.tariff-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  overflow: hidden;
+}
+
+.tariff-card-pro {
+  border-color: #e3c17a;
+  background: linear-gradient(180deg, #fffdf8 0%, #ffffff 42%);
+  box-shadow: 0 10px 26px rgba(185, 134, 37, 0.12);
+}
+
+.tariff-card.is-current {
+  outline: 2px solid rgba(185, 134, 37, 0.28);
+  outline-offset: 2px;
+}
+
+.tariff-card-free.is-current {
+  outline-color: rgba(47, 111, 219, 0.22);
+}
+
+.tariff-ribbon {
+  position: absolute;
+  top: 14px;
+  right: -34px;
+  width: 130px;
+  padding: 4px 0;
+  background: #d9a441;
+  color: #0b1f3a;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-align: center;
+  text-transform: uppercase;
+  transform: rotate(35deg);
+}
+
+.tariff-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding-right: 26px;
+}
+
+.tariff-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 11px;
+}
+
+.tariff-card-icon.is-free {
+  background: #eaf1fd;
+  color: #2f6fdb;
+}
+
+.tariff-card-icon.is-pro {
+  background: #f8efdc;
+  color: #b98625;
+}
+
+.tariff-name {
+  margin: 0;
+  color: #0b1f3a;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.tariff-tagline {
+  margin: 4px 0 0;
+  color: #667085;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.tariff-price-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 16px 0 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #eef0f3;
+}
+
+.tariff-price {
+  color: #0b1f3a;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.tariff-card-pro .tariff-price {
+  color: #8a5a0f;
+}
+
+.tariff-period {
+  color: #98a2b3;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.tariff-features {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  flex: 1;
+}
+
+.tariff-features li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #344054;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.tariff-feature-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  margin-top: 0px;
+  border-radius: 50%;
+}
+
+.tariff-feature-check.is-free {
+  background: #eaf1fd;
+  color: #2f6fdb;
+}
+
+.tariff-feature-check.is-pro {
+  background: #e9f7f0;
+  color: #1f9d68;
+}
+
+.tariff-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #d0d5dd;
+  border-radius: 9px;
+  background: #fff;
+  color: #344054;
+  font-size: 11.5px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.tariff-btn:hover:not(:disabled) {
+  background: #fbfcfd;
+  border-color: #b9c0ca;
+}
+
+.tariff-btn.is-pro {
+  border-color: #d9a441;
+  background: #d9a441;
+  color: #0b1f3a;
+}
+
+.tariff-btn.is-pro:hover:not(:disabled) {
+  border-color: #c8942f;
+  background: #c8942f;
+  color: #0b1f3a;
+}
+
+.tariff-btn.is-current {
+  border-color: #cdeadd;
+  background: #e9f7f0;
+  color: #167a51;
+  cursor: default;
+}
+
+.tariff-card-free .tariff-btn.is-current {
+  border-color: #cfe0fb;
+  background: #eaf1fd;
+  color: #2257b5;
+}
+
+.tariff-btn:disabled {
+  opacity: 0.85;
+  cursor: default;
+}
+
+.tariffs-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #dbe7fb;
+  border-radius: 10px;
+  background: #f5f9ff;
+  color: #475467;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.tariffs-note-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: #2f6fdb;
+}
+
+@media (max-width: 900px) {
+  .tariffs-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .tariffs-title {
+    font-size: 21px;
+  }
+
+  .tariff-card {
+    padding: 16px 14px;
+  }
+
+  .tariffs-current {
+    width: 100%;
+  }
+}

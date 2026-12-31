@@ -29,61 +29,28 @@ import { toSchoolDate } from '../../utils/schoolTime';
 import '../director/DirectorDashboard.css';
 import './TeacherDashboard.css';
 
-// Direktor panelidagi kabi ochiladigan bo'limlar (submenu)
-const NAV_SECTIONS = [
-  {
-    key: 'daily',
-    label: 'Kundalik',
-    icon: 'home',
-    items: [
-      { path: '/teacher', label: 'Bosh sahifa', icon: 'home', end: true },
-      { path: '/teacher/grading-monitor', label: 'Baholash nazorati', icon: 'report', requiresAssignedClass: true },
-      { path: '/teacher/journal', label: 'Sinf jurnali', icon: 'book' },
-      { path: '/teacher/schedule', label: 'Dars jadvali', icon: 'calendar' }
-    ]
-  },
-  {
-    key: 'education',
-    label: "Ta'lim",
-    icon: 'book',
-    items: [
-      { path: '/teacher/lesson-list', label: "Dars ro'yxati", icon: 'grid' },
-      { path: '/teacher/lesson-plans', label: 'Dars rejalar', icon: 'book' },
-      { path: '/teacher/substitutions', label: 'Almashtirish', icon: 'swap' },
-      { path: '/teacher/students', label: "O'quvchilar", icon: 'users', requiresAssignedClass: true },
-      { path: '/teacher/tests', label: 'Testlar', icon: 'test' },
-      { path: '/teacher/quarters', label: 'Chorak baholari', icon: 'report' },
-      { path: '/teacher/assignments', label: 'Vazifalar', icon: 'assignment', badge: 'pendingGrading' }
-    ]
-  },
-  {
-    key: 'support',
-    label: 'Yordam',
-    icon: 'help',
-    items: [
-      { path: '/teacher/ai', label: 'AI yordamchi', icon: 'ai' },
-      { path: '/teacher/chat', label: 'Chat', icon: 'chat' },
-      { path: '/teacher/reports', label: 'Hisobotlar', icon: 'report' }
-    ]
-  },
-  {
-    key: 'tariffs',
-    label: 'Tariflar',
-    icon: 'star',
-    items: [
-      { path: '/teacher/tariffs', label: 'Tarif rejalari', icon: 'star' }
-    ]
-  },
-  {
-    key: 'personal',
-    label: 'Shaxsiy',
-    icon: 'profile',
-    items: [
-      { path: '/teacher/coins', label: 'Coinlar', icon: 'coins' },
-      { path: '/teacher/salary', label: 'Maosh', icon: 'salary' },
-      { path: '/teacher/profile', label: 'Profil', icon: 'profile' }
-    ]
-  }
+// Yon menyu — guruhlarsiz, kunlik foydalanish tartibida:
+// avval har kuni kerak bo'ladigan bo'limlar, so'ng o'quv jarayoni,
+// hisobotlar, yordamchi vositalar va shaxsiy sozlamalar.
+const NAV_ITEMS = [
+  { path: '/teacher', label: 'Bosh sahifa', icon: 'home', end: true },
+  { path: '/teacher/journal', label: 'Sinf jurnali', icon: 'book' },
+  { path: '/teacher/schedule', label: 'Dars jadvali', icon: 'calendar' },
+  { path: '/teacher/assignments', label: 'Vazifalar', icon: 'assignment', badge: 'pendingGrading' },
+  { path: '/teacher/grading-monitor', label: 'Baholash nazorati', icon: 'report', requiresAssignedClass: true },
+  { path: '/teacher/lesson-plans', label: 'Dars rejalar', icon: 'book' },
+  { path: '/teacher/lesson-list', label: "Dars ro'yxati", icon: 'grid' },
+  { path: '/teacher/tests', label: 'Testlar', icon: 'test' },
+  { path: '/teacher/students', label: "O'quvchilar", icon: 'users', requiresAssignedClass: true },
+  { path: '/teacher/quarters', label: 'Chorak baholari', icon: 'report' },
+  { path: '/teacher/reports', label: 'Hisobotlar', icon: 'report' },
+  { path: '/teacher/ai', label: 'AI yordamchi', icon: 'ai' },
+  { path: '/teacher/chat', label: 'Chat', icon: 'chat' },
+  { path: '/teacher/substitutions', label: 'Almashtirish', icon: 'swap' },
+  { path: '/teacher/coins', label: 'Coinlar', icon: 'coins' },
+  { path: '/teacher/salary', label: 'Maosh', icon: 'salary' },
+  { path: '/teacher/tariffs', label: 'Tarif rejalari', icon: 'star' },
+  { path: '/teacher/profile', label: 'Profil', icon: 'profile' }
 ];
 
 const getGreeting = (date = new Date()) => {
@@ -99,7 +66,6 @@ const TeacherDashboard = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [openSubMenus, setOpenSubMenus] = useState({ daily: true });
   const [notificationCounts, setNotificationCounts] = useState({ pendingGrading: 0 });
   const [assignedClasses, setAssignedClasses] = useState([]);
   const [assignedClassesLoading, setAssignedClassesLoading] = useState(true);
@@ -138,17 +104,9 @@ const TeacherDashboard = () => {
     return () => { cancelled = true; };
   }, []);
 
-  // Sahifa o'zgarganda mobil menyuni yopamiz va tegishli bo'limni ochamiz
+  // Sahifa o'zgarganda mobil menyuni yopamiz
   useEffect(() => {
     setSidebarOpen(false);
-    const activeSection = NAV_SECTIONS.find((section) =>
-      section.items.some((item) => (
-        item.end ? location.pathname === item.path : location.pathname.startsWith(item.path)
-      ))
-    );
-    if (activeSection) {
-      setOpenSubMenus((prev) => ({ ...prev, [activeSection.key]: true }));
-    }
   }, [location.pathname]);
 
   useEffect(() => {
@@ -175,10 +133,6 @@ const TeacherDashboard = () => {
   const roleLabel = user?.role === 'teacher' ? "O'qituvchi" : (user?.role || "O'qituvchi");
   const isPro = user?.plan === 'pro';
   const planLabel = isPro ? 'Pro' : 'Free';
-
-  const toggleSubMenu = (sectionKey) => {
-    setOpenSubMenus((prev) => ({ ...prev, [sectionKey]: !prev[sectionKey] }));
-  };
 
   const handleMenuItemClick = async (item) => {
     setSidebarOpen(false);
@@ -210,13 +164,8 @@ const TeacherDashboard = () => {
 
   // Sinflar yuklanmaguncha va biriktirilgan sinf bo'lmasa, tegishli
   // bo'limlar navigatsiyada ko'rinmaydi.
-  const visibleNavSections = useMemo(() => (
-    NAV_SECTIONS
-      .map((section) => ({
-        ...section,
-        items: section.items.filter((item) => !item.requiresAssignedClass || hasAssignedClass)
-      }))
-      .filter((section) => section.items.length > 0)
+  const visibleNavItems = useMemo(() => (
+    NAV_ITEMS.filter((item) => !item.requiresAssignedClass || hasAssignedClass)
   ), [hasAssignedClass]);
 
   // To'g'ridan-to'g'ri URL orqali kirish ham cheklanadi.
@@ -302,44 +251,27 @@ const TeacherDashboard = () => {
 
           <nav className="sidebar-nav" role="navigation" aria-label="Asosiy navigatsiya">
             <ul className="nav-list">
-              {visibleNavSections.map((section) => (
-                <li key={section.key} className="nav-item has-submenu">
-                  <button
-                    type="button"
-                    className={`nav-link submenu-toggle ${openSubMenus[section.key] ? 'open' : ''}`}
-                    onClick={() => toggleSubMenu(section.key)}
-                    aria-expanded={Boolean(openSubMenus[section.key])}
-                  >
-                    <span className="nav-icon"><TeacherUiIcon name={section.icon} size={20} /></span>
-                    <span className="nav-text">{section.label}</span>
-                    <span className="submenu-arrow">▼</span>
-                  </button>
-
-                  <ul className={`submenu-list ${openSubMenus[section.key] ? 'expanded' : ''}`}>
-                    {section.items.map((item) => {
-                      const count = badgeFor(item);
-                      return (
-                        <li key={item.path} className="submenu-item">
-                          <NavLink
-                            to={item.path}
-                            end={item.end}
-                            onClick={() => handleMenuItemClick(item)}
-                            className={({ isActive }) => `submenu-link ${isActive ? 'active' : ''}`}
-                          >
-                            <span className="nav-icon"><TeacherUiIcon name={item.icon} size={18} /></span>
-                            <span className="nav-text">{item.label}</span>
-                            {count > 0 && (
-                              <span className="notification-badge" aria-label={`${count} ta yangi bildirishnoma`}>
-                                {count > 99 ? '99+' : count}
-                              </span>
-                            )}
-                          </NavLink>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </li>
-              ))}
+              {visibleNavItems.map((item) => {
+                const count = badgeFor(item);
+                return (
+                  <li key={item.path} className="nav-item">
+                    <NavLink
+                      to={item.path}
+                      end={item.end}
+                      onClick={() => handleMenuItemClick(item)}
+                      className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+                    >
+                      <span className="nav-icon"><TeacherUiIcon name={item.icon} size={20} /></span>
+                      <span className="nav-text">{item.label}</span>
+                      {count > 0 && (
+                        <span className="notification-badge" aria-label={`${count} ta yangi bildirishnoma`}>
+                          {count > 99 ? '99+' : count}
+                        </span>
+                      )}
+                    </NavLink>
+                  </li>
+                );
+              })}
             </ul>
           </nav>
         </aside>

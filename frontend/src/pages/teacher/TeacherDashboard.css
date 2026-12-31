@@ -1676,6 +1676,7 @@
 .teacher-shell .nav-list {
   display: flex;
   flex-direction: column;
+  gap: 2px;
   list-style: none;
   margin: 0;
 }
@@ -1684,6 +1685,7 @@
   display: flex;
   align-items: center;
   position: relative;
+  min-height: 40px;
   text-decoration: none;
 }
 

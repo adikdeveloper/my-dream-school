@@ -1,0 +1,636 @@
+/* ============================================================
+   O'qituvchi — dars rejalari (Excel uslubidagi jadval)
+   ============================================================ */
+.tlp-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.tlp-embedded {
+  gap: 10px;
+}
+
+.tlp-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.tlp-eyebrow {
+  margin: 0 0 5px;
+  color: #b98625;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tlp-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #0b1f3a;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+}
+
+.tlp-title svg {
+  color: #b98625;
+}
+
+.tlp-subtitle {
+  margin: 6px 0 0;
+  max-width: 660px;
+  color: #667085;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.tlp-head-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 11px;
+  flex-shrink: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #344054;
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.tlp-guide {
+  padding: 10px 13px;
+  border: 1px solid #efe2c4;
+  border-radius: 10px;
+  background: #fdf9f0;
+  color: #5c4a1f;
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+.tlp-guide strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #7a5814;
+  font-size: 10.5px;
+  font-weight: 750;
+}
+
+.tlp-guide ol {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.tlp-guide li {
+  margin: 1px 0;
+}
+
+/* ---------- Toolbar ---------- */
+.tlp-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.tlp-month-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tlp-month-label {
+  min-width: 112px;
+  text-align: center;
+  color: #101828;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.tlp-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #475467;
+}
+
+.tlp-nav-btn:hover {
+  border-color: #d0d5dd;
+  background: #f8f9fb;
+  color: #101828;
+}
+
+.tlp-chevron-left,
+.tlp-chevron-right {
+  display: inline-flex;
+}
+
+.tlp-chevron-left {
+  transform: rotate(90deg);
+}
+
+.tlp-chevron-right {
+  transform: rotate(-90deg);
+}
+
+.tlp-toolbar-right {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.tlp-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #667085;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.tlp-filter select {
+  height: 32px;
+  min-width: 130px;
+  padding: 0 26px 0 9px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: #344054;
+  font-size: 10.5px;
+  font-weight: 600;
+  outline: none;
+}
+
+.tlp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: #344054;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tlp-btn:hover:not(:disabled) {
+  border-color: #d9c08a;
+  background: #fffdf8;
+  color: #b98625;
+}
+
+.tlp-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tlp-btn-primary {
+  border-color: #0b1f3a;
+  background: #0b1f3a;
+  color: #fff;
+}
+
+.tlp-btn-primary:hover:not(:disabled) {
+  border-color: #17325a;
+  background: #17325a;
+  color: #fff;
+}
+
+.tlp-btn-ghost {
+  background: #fff;
+}
+
+.tlp-btn-sm {
+  min-height: 28px;
+  padding: 0 8px;
+  font-size: 9.5px;
+}
+
+/* ---------- Stats ---------- */
+.tlp-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+}
+
+.tlp-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 11px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.tlp-stat-label {
+  color: #667085;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.tlp-stat strong {
+  color: #101828;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.tlp-stat-done {
+  border-color: #cdeadd;
+  background: #f4fbf7;
+}
+
+.tlp-stat-done strong { color: #1f9d68; }
+.tlp-stat-missing { border-color: #f0e3c6; background: #fffdf8; }
+.tlp-stat-missing strong { color: #b98625; }
+.tlp-stat-shift { border-color: #d5e3f8; background: #f7faff; }
+.tlp-stat-shift strong { color: #2f6fdb; }
+.tlp-stat-sub { border-color: #e4d9f7; background: #faf7ff; }
+.tlp-stat-sub strong { color: #6b46c1; }
+.tlp-stat-absent { border-color: #f3d2cf; background: #fdf6f5; }
+.tlp-stat-absent strong { color: #c5453b; }
+
+/* ---------- Notices ---------- */
+.tlp-notice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.tlp-notice-success {
+  border-color: #cdeadd;
+  background: #f4fbf7;
+  color: #167a51;
+}
+
+.tlp-notice-error {
+  border-color: #f3d2cf;
+  background: #fdf6f5;
+  color: #b83a30;
+}
+
+.tlp-link-btn {
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 10.5px;
+  font-weight: 750;
+  text-decoration: underline;
+}
+
+.tlp-loading {
+  padding: 34px 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+  color: #667085;
+  font-size: 11.5px;
+  text-align: center;
+}
+
+/* ---------- Excel-like table ---------- */
+.tlp-table-wrap {
+  width: 100%;
+  overflow: auto;
+  max-height: calc(100vh - 250px);
+  border: 1px solid #d0d5dd;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.tlp-embedded .tlp-table-wrap {
+  max-height: 52vh;
+}
+
+.tlp-table {
+  width: 100%;
+  min-width: 1080px;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.tlp-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 8px;
+  border-bottom: 1px solid #d0d5dd;
+  border-right: 1px solid #eef0f3;
+  background: #eef1f5;
+  color: #344054;
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tlp-table thead th:last-child {
+  border-right: 0;
+}
+
+.tlp-table tbody td {
+  padding: 6px 7px;
+  border-bottom: 1px solid #eef0f3;
+  border-right: 1px solid #f4f5f7;
+  background: #fff;
+  vertical-align: top;
+  font-size: 10.5px;
+  color: #344054;
+}
+
+.tlp-table tbody td:last-child {
+  border-right: 0;
+}
+
+.tlp-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tlp-col-num { width: 38px; text-align: center; }
+.tlp-col-date { width: 118px; }
+.tlp-col-class { width: 74px; }
+.tlp-col-subject { width: 104px; }
+.tlp-col-time { width: 88px; }
+.tlp-col-topic { width: 190px; }
+.tlp-col-plan { width: 280px; }
+.tlp-col-hw { width: 150px; }
+.tlp-col-status { width: 132px; }
+
+.tlp-table tbody td.tlp-col-num {
+  color: #98a2b3;
+  font-size: 9.5px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.tlp-row-complete td.tlp-col-status {
+  background: #fbfefc;
+}
+
+.tlp-row-dirty td {
+  background: #fffdf6;
+}
+
+.tlp-row-missing td.tlp-col-status {
+  background: #fffdf8;
+}
+
+/* Kelmagan o'qituvchi kuni — qizil chizilgan */
+.tlp-row-absent td {
+  background: #fdf3f2 !important;
+  color: #b83a30;
+  border-bottom-color: #f3d2cf;
+}
+
+.tlp-row-absent .tlp-date-main,
+.tlp-row-absent .tlp-col-class,
+.tlp-row-absent .tlp-col-subject,
+.tlp-row-absent .tlp-col-time,
+.tlp-absent-text {
+  text-decoration: line-through;
+  text-decoration-color: #c5453b;
+  text-decoration-thickness: 1.5px;
+  color: #b83a30 !important;
+}
+
+.tlp-strike {
+  font-weight: 650;
+}
+
+.tlp-date-main {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  color: #101828;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tlp-weekday {
+  color: #98a2b3;
+  font-size: 8.5px;
+  font-weight: 600;
+}
+
+.tlp-tags {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  margin-top: 4px;
+}
+
+.tlp-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.tlp-tag-shift {
+  background: #eaf1fd;
+  color: #2f6fdb;
+}
+
+.tlp-tag-sub {
+  background: #f1ebfd;
+  color: #6b46c1;
+}
+
+.tlp-tag-absent {
+  background: #fbecea;
+  color: #c5453b;
+}
+
+.tlp-future-note {
+  margin-top: 4px;
+  color: #b98625;
+  font-size: 8px;
+  font-weight: 650;
+}
+
+.tlp-input,
+.tlp-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dfe3e8;
+  border-radius: 5px;
+  background: #fff;
+  color: #101828;
+  font-family: inherit;
+  font-size: 10.5px;
+  line-height: 1.45;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.tlp-input {
+  height: 30px;
+  padding: 0 7px;
+}
+
+.tlp-textarea {
+  min-height: 58px;
+  padding: 5px 7px;
+  resize: vertical;
+}
+
+.tlp-input:focus,
+.tlp-textarea:focus {
+  border-color: #d9a441;
+  box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.16);
+}
+
+.tlp-input-invalid,
+.tlp-input-invalid:focus {
+  border-color: #d65c52;
+  background: #fff7f6;
+  box-shadow: 0 0 0 2px rgba(214, 92, 82, 0.14);
+}
+
+.tlp-input::placeholder,
+.tlp-textarea::placeholder {
+  color: #b4bcc8;
+}
+
+.tlp-status-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.tlp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 8.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.tlp-badge-done { background: #e9f7f0; color: #167a51; }
+.tlp-badge-missing { background: #fdf3df; color: #a16a0f; }
+.tlp-badge-dirty { background: #eaf1fd; color: #2f6fdb; }
+.tlp-badge-absent { background: #fbecea; color: #c5453b; }
+
+.tlp-empty-cell {
+  padding: 28px 14px !important;
+  color: #667085 !important;
+  font-size: 11.5px !important;
+  text-align: center;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 767px) {
+  .tlp-title {
+    font-size: 20px;
+  }
+
+  .tlp-head {
+    align-items: flex-start;
+  }
+
+  .tlp-toolbar {
+    padding: 8px;
+  }
+
+  .tlp-toolbar-right {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .tlp-filter {
+    flex: 1 1 130px;
+  }
+
+  .tlp-filter select {
+    width: 100%;
+  }
+
+  .tlp-toolbar-right .tlp-btn {
+    flex: 1 1 auto;
+  }
+
+  .tlp-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tlp-table {
+    min-width: 980px;
+  }
+
+  .tlp-table-wrap {
+    max-height: 62vh;
+  }
+
+  /* Telefonda kiritish qulay bo'lishi uchun shrift kattaroq */
+  .tlp-input,
+  .tlp-textarea {
+    font-size: 13px;
+  }
+
+  .tlp-input {
+    height: 36px;
+  }
+
+  .tlp-textarea {
+    min-height: 70px;
+  }
+
+  .tlp-btn-sm {
+    min-height: 32px;
+  }
+}

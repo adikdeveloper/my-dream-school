@@ -195,7 +195,7 @@ router.post('/bulk', auth, authorize('teacher', 'admin', 'supervisor'), requireP
           month: month,
           academicMonth: academicMonth,
           teacher: req.user._id,
-          notes: record.notes || ''
+          notes: String(record.notes || '').replace(/\u0000/g, '').trim().slice(0, 300)
         };
 
         if (existingAttendance) {

@@ -106,7 +106,7 @@ const Schedule = () => {
                 return (
                   <td key={`${dayEn}-${timeSlot}`} className={styles.tdPeriod}>
                     {period ? (
-                      <div className={styles.periodContent}>
+                      <div className={`${styles.periodContent} ${covered ? styles.periodAbsent : ''}`}>
                         <div className={styles.periodSubject}>{period.subject?.name || 'Fan'}</div>
                         <div className={styles.periodClass}>{period.className || 'Sinf'}</div>
                         {period.topic && <div className={styles.periodTopic}>{period.topic}</div>}
@@ -114,7 +114,7 @@ const Schedule = () => {
                           <div className={styles.subBadge}>
                             <TeacherUiIcon name="swap" size={12} />
                             <span className={styles.subBadgeText}>
-                              <span>O'rniga: {covered.substituteTeacher.name}</span>
+                              <span>Kelmagan kun · O'rniga: {covered.substituteTeacher.name}</span>
                               <small>{formatDateShort(covered.date)}</small>
                             </span>
                           </div>
@@ -268,13 +268,15 @@ const Schedule = () => {
               </div>
             ))}
             {coveredSubs.map((s) => (
-              <div className={styles.subsRow} key={s._id}>
-                <span className={styles.subsIcon}><TeacherUiIcon name="swap" size={15} /></span>
+              <div className={`${styles.subsRow} ${styles.subsRowAbsent}`} key={s._id}>
+                <span className={`${styles.subsIcon} ${styles.subsIconRed}`}><TeacherUiIcon name="swap" size={15} /></span>
                 <div className={styles.subsInfo}>
                   <strong>{s.className}{s.subjectName ? ` · ${s.subjectName}` : ''}</strong>
                   <span>{formatDateShort(s.date)} · {s.startTime}-{s.endTime}</span>
                 </div>
-                <span className={styles.subsNote}>{s.substituteTeacher?.name || ''} sizning o'rningizga o'tdi</span>
+                <span className={`${styles.subsNote} ${styles.subsNoteAbsent}`}>
+                  Kelmagan kun — {s.substituteTeacher?.name || ''} sizning o'rningizga o'tdi
+                </span>
                 {s.status === 'pending' && <span className="td-chip td-chip--amber">Tasdiq kutilmoqda</span>}
               </div>
             ))}

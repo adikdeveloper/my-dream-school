@@ -641,6 +641,22 @@ const apiService = {
     return response.data;
   },
 
+  getTeacherPendingReports: async () => {
+    const response = await api.get('/teacher-reports/pending');
+    return response.data;
+  },
+
+  // O'qituvchi dars rejalari
+  getTeacherLessonPlans: async (params = {}) => {
+    const response = await api.get('/teacher-lesson-plans', { params });
+    return response.data;
+  },
+
+  saveTeacherLessonPlan: async (planData) => {
+    const response = await api.put('/teacher-lesson-plans', planData);
+    return response.data;
+  },
+
   // O'qituvchining bugungi statistikasi (real ma'lumotlar)
   getTeacherTodayStats: async (teacherId = null) => {
     const url = teacherId ? `/stats/teacher/today?teacherId=${teacherId}` : '/stats/teacher/today';

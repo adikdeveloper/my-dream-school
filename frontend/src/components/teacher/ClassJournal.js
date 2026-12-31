@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../../services/authService';
 import apiService from '../../services/apiService';
 import { useAuth } from '../../context/AuthContext';
@@ -21,7 +21,8 @@ const JournalIcon = ({ name, size = 18 }) => {
     info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>,
     warning: <><path d="M12 3 2 21h20Z" /><path d="M12 9v5M12 17h.01" /></>,
     holiday: <><path d="M4 21h16M6 17h12M8 13h8M12 3v10M9 6h6" /></>,
-    empty: <><path d="M4 7h16v13H4zM8 3h8l2 4H6Z" /><path d="M9 13h6" /></>
+    empty: <><path d="M4 7h16v13H4zM8 3h8l2 4H6Z" /><path d="M9 13h6" /></>,
+    comment: <><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z" /><path d="M8 9h8M8 13h5" /></>
   };
   return (
     <svg className={styles.uiIcon} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -41,6 +42,12 @@ const toLocalDateKey = (date) => {
 
 const toUtcDayStart = date => `${toLocalDateKey(date)}T00:00:00.000Z`;
 const toUtcDayEnd = date => `${toLocalDateKey(date)}T23:59:59.999Z`;
+
+const formatDateLabel = (dateStr) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ''));
+  if (!match) return dateStr || '';
+  return `${match[3]}.${match[2]}.${match[1]}`;
+};
 
 const ClassJournal = () => {
   const { user } = useAuth();
@@ -86,11 +93,16 @@ const ClassJournal = () => {
   const availableYears = Array.from({ length: 5 }, (_, i) => currentYear - 2 + i);
   const [lessonDates, setLessonDates] = useState([]);
   const [grades, setGrades] = useState({});
+  const [gradeComments, setGradeComments] = useState({});
   const [attendance, setAttendance] = useState({});
+  const [attendanceNotes, setAttendanceNotes] = useState({});
   const [dirtyGrades, setDirtyGrades] = useState({});
   const [dirtyAttendance, setDirtyAttendance] = useState({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Izoh oynasi: davomat izohi yoki baho izohi
+  const [noteModal, setNoteModal] = useState(null);
+  const longPressRef = useRef({ timer: null, fired: false, key: '' });
 
   const months = [
     'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
@@ -321,6 +333,7 @@ const ClassJournal = () => {
 
       // Process grades data
       const gradesData = {};
+      const commentsData = {};
       const gradeUpdateTimes = {};
 
       if (Array.isArray(gradesArray)) {
@@ -332,20 +345,25 @@ const ClassJournal = () => {
           const updateTime = new Date(record.updatedAt || record.createdAt || record.date).getTime();
           if (!gradesData[studentId]) {
             gradesData[studentId] = {};
+            commentsData[studentId] = {};
           }
           // Bir kun uchun eski dublikatlar bo'lsa, faqat eng oxirgi
           // yangilangan bahoni katakka chiqaramiz.
           if (gradeUpdateTimes[gradeKey] === undefined || updateTime >= gradeUpdateTimes[gradeKey]) {
             gradesData[studentId][recordDate] = record.score;
+            const comment = String(record.description || '').trim();
+            commentsData[studentId][recordDate] = comment && comment !== 'Kundalik baho' ? comment : '';
             gradeUpdateTimes[gradeKey] = updateTime;
           }
         });
       }
       setGrades(gradesData);
+      setGradeComments(commentsData);
       setDirtyGrades({});
 
       // Process attendance data - handle API format {attendance: [...], pagination: {...}}
       const attendanceData = {};
+      const attendanceNotesData = {};
       const attendanceArray = attendanceResponse.data.attendance || attendanceResponse.data || [];
 
       if (Array.isArray(attendanceArray)) {
@@ -354,11 +372,15 @@ const ClassJournal = () => {
           const studentId = record.student._id || record.student;
           if (!attendanceData[studentId]) {
             attendanceData[studentId] = {};
+            attendanceNotesData[studentId] = {};
           }
           attendanceData[studentId][recordDate] = ({ keldi: 'present', kelmadi: 'absent', sababli: 'excused' })[record.status] || record.status;
+          const note = String(record.notes || '').trim();
+          if (note) attendanceNotesData[studentId][recordDate] = note;
         });
       }
       setAttendance(attendanceData);
+      setAttendanceNotes(attendanceNotesData);
       setDirtyAttendance({});
 
     } catch (error) {
@@ -449,6 +471,96 @@ const ClassJournal = () => {
     }));
   };
 
+  // Uzoq bosish taymerini tozalash
+  const clearLongPressTimer = () => {
+    if (longPressRef.current.timer) {
+      clearTimeout(longPressRef.current.timer);
+      longPressRef.current.timer = null;
+    }
+  };
+
+  useEffect(() => () => clearLongPressTimer(), []);
+
+  const openAttendanceNote = (studentId, dateStr) => {
+    const current = attendanceNotes[studentId]?.[dateStr] || '';
+    setNoteModal({ type: 'attendance', studentId, dateStr, value: current });
+  };
+
+  const openGradeComment = (studentId, dateStr) => {
+    const hasGrade = grades[studentId]?.[dateStr] !== null && grades[studentId]?.[dateStr] !== undefined;
+    if (!hasGrade) {
+      showToast("Izoh yozish uchun avval baho qo'ying", 'info');
+      return;
+    }
+    const current = gradeComments[studentId]?.[dateStr] || '';
+    setNoteModal({ type: 'grade', studentId, dateStr, value: current });
+  };
+
+  // Davomat tugmasini 2 soniya bosib turish — izoh oynasi
+  const handleAttendancePointerDown = (event, studentId, dateStr) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const key = `${studentId}|${dateStr}`;
+    clearLongPressTimer();
+    longPressRef.current.key = key;
+    longPressRef.current.fired = false;
+    longPressRef.current.timer = setTimeout(() => {
+      longPressRef.current.timer = null;
+      longPressRef.current.fired = true;
+      openAttendanceNote(studentId, dateStr);
+    }, 2000);
+  };
+
+  const handleAttendancePointerEnd = () => {
+    clearLongPressTimer();
+  };
+
+  const handleAttendanceClick = (studentId, dateStr) => {
+    const key = `${studentId}|${dateStr}`;
+    if (longPressRef.current.fired && longPressRef.current.key === key) {
+      longPressRef.current.fired = false;
+      return;
+    }
+    handleAttendanceToggle(studentId, dateStr);
+  };
+
+  const closeNoteModal = () => setNoteModal(null);
+
+  const handleNoteModalSave = () => {
+    if (!noteModal) return;
+    const { type, studentId, dateStr } = noteModal;
+    const value = String(noteModal.value || '').trim().slice(0, 300);
+
+    if (type === 'attendance') {
+      if (value && !attendance[studentId]?.[dateStr]) {
+        setAttendance(prev => ({
+          ...prev,
+          [studentId]: { ...prev[studentId], [dateStr]: 'present' }
+        }));
+      }
+      setAttendanceNotes(prev => {
+        const nextStudent = { ...(prev[studentId] || {}) };
+        if (value) nextStudent[dateStr] = value;
+        else delete nextStudent[dateStr];
+        return { ...prev, [studentId]: nextStudent };
+      });
+      setDirtyAttendance(prev => ({ ...prev, [`${studentId}|${dateStr}`]: true }));
+    } else {
+      if (grades[studentId]?.[dateStr] === null || grades[studentId]?.[dateStr] === undefined) {
+        showToast("Izoh yozish uchun avval baho qo'ying", 'info');
+        setNoteModal(null);
+        return;
+      }
+      setGradeComments(prev => {
+        const nextStudent = { ...(prev[studentId] || {}) };
+        if (value) nextStudent[dateStr] = value;
+        else delete nextStudent[dateStr];
+        return { ...prev, [studentId]: nextStudent };
+      });
+      setDirtyGrades(prev => ({ ...prev, [`${studentId}|${dateStr}`]: true }));
+    }
+    setNoteModal(null);
+  };
+
   const handleGradeChange = (studentId, dateStr, value) => {
     const student = students.find(item => item._id === studentId);
     if (isBeforeStudentRegistration(student, dateStr)) {
@@ -481,6 +593,13 @@ const ClassJournal = () => {
         [dateStr]: value === '' ? null : parseFloat(value)
       }
     }));
+    if (value === '') {
+      setGradeComments(prev => {
+        const nextStudent = { ...(prev[studentId] || {}) };
+        delete nextStudent[dateStr];
+        return { ...prev, [studentId]: nextStudent };
+      });
+    }
     setDirtyGrades(prev => ({ ...prev, [`${studentId}|${dateStr}`]: true }));
   };
 
@@ -613,13 +732,19 @@ const ClassJournal = () => {
     try {
       const records = Object.keys(dirtyAttendance).map((key) => {
         const [student, date] = key.split('|');
-        return { student, class: selectedClass, subject: selectedSubject, date, status: attendance[student]?.[date], period: 1 };
+        const note = attendanceNotes[student]?.[date] || '';
+        const status = attendance[student]?.[date] || (note ? 'present' : undefined);
+        return { student, class: selectedClass, subject: selectedSubject, date, status, period: 1, notes: note };
       }).filter((record) => record.status);
       const gradesByDate = new Map();
       for (const key of Object.keys(dirtyGrades)) {
         const [student, date] = key.split('|');
         if (!gradesByDate.has(date)) gradesByDate.set(date, []);
-        gradesByDate.get(date).push({ student, score: grades[student]?.[date] ?? null });
+        gradesByDate.get(date).push({
+          student,
+          score: grades[student]?.[date] ?? null,
+          description: gradeComments[student]?.[date] || ''
+        });
       }
       if (!records.length && !gradesByDate.size) {
         showToast("Saqlash uchun o'zgartirilgan ma'lumot yo'q", 'info');
@@ -705,6 +830,11 @@ const ClassJournal = () => {
     };
     return typeMap[type] || styles.toastInfo;
   };
+
+  const modalStudent = noteModal ? students.find(student => student._id === noteModal.studentId) : null;
+  const modalDateLabel = noteModal ? formatDateLabel(noteModal.dateStr) : '';
+  const modalAttStatus = noteModal?.type === 'attendance' ? attendance[noteModal.studentId]?.[noteModal.dateStr] : null;
+  const modalStudentName = modalStudent ? `${modalStudent.lastName || ''} ${modalStudent.firstName || ''}`.trim() : '';
 
   if (loading && !selectedClass) {
     return (
@@ -919,6 +1049,8 @@ const ClassJournal = () => {
                 const isDisabled = attStatus === 'absent' || attStatus === 'excused';
                 const grade = grades[student._id]?.[dateStr];
                 const hasGrade = grade !== null && grade !== undefined && grade !== '';
+                const gradeComment = gradeComments[student._id]?.[dateStr] || '';
+                const attNote = attendanceNotes[student._id]?.[dateStr] || '';
                 const holidayInfo = isHoliday(dateStr);
                 const beforeRegistration = isBeforeStudentRegistration(student, dateStr);
                 return (
@@ -931,6 +1063,7 @@ const ClassJournal = () => {
                     {holidayInfo ? (
                       <div className={styles.dailyHoliday}><JournalIcon name="holiday" size={18} /> {holidayInfo.name}</div>
                     ) : (
+                      <>
                       <div className={styles.dailyCardBody}>
                         <div className={styles.dailyGradeWrap}>
                           <input
@@ -949,14 +1082,46 @@ const ClassJournal = () => {
                           />
                         </div>
                         <button
-                          className={`${styles.dailyAttBtn} ${attStatus === 'absent' ? styles.dailyAttAbsent : attStatus === 'excused' ? styles.dailyAttExcused : styles.dailyAttPresent}`}
-                          onClick={() => handleAttendanceToggle(student._id, dateStr)}
+                          type="button"
+                          className={`${styles.dailyAttBtn} ${attStatus === 'absent' ? styles.dailyAttAbsent : attStatus === 'excused' ? styles.dailyAttExcused : styles.dailyAttPresent} ${attNote ? styles.attBtnHasNote : ''}`}
+                          onPointerDown={(e) => handleAttendancePointerDown(e, student._id, dateStr)}
+                          onPointerUp={handleAttendancePointerEnd}
+                          onPointerLeave={handleAttendancePointerEnd}
+                          onPointerCancel={handleAttendancePointerEnd}
+                          onContextMenu={(e) => e.preventDefault()}
+                          onClick={() => handleAttendanceClick(student._id, dateStr)}
                           disabled={beforeRegistration}
-                          title={beforeRegistration ? "O'quvchi bu sanada hali maktabga kelmagan" : getAttendanceLabel(attStatus)}
+                          title={beforeRegistration ? "O'quvchi bu sanada hali maktabga kelmagan" : `${getAttendanceLabel(attStatus)}${attNote ? ` · Izoh: ${attNote}` : ''} · 2 sekund bosib tursangiz izoh yoziladi`}
                         >
                           {getAttendanceIcon(attStatus)} {getAttendanceLabel(attStatus)}
                         </button>
+                        {(hasGrade || gradeComment) && (
+                          <button
+                            type="button"
+                            className={`${styles.dailyCommentBtn} ${gradeComment ? styles.dailyCommentBtnActive : ''}`}
+                            onClick={() => openGradeComment(student._id, dateStr)}
+                            title={gradeComment ? `Baho izohi: ${gradeComment}` : "Baho izohi qo'shish"}
+                            aria-label="Baho izohi"
+                          >
+                            <JournalIcon name="comment" size={15} />
+                          </button>
+                        )}
                       </div>
+                      {(attNote || gradeComment) && (
+                        <div className={styles.dailyNotes}>
+                          {attNote && (
+                            <div className={styles.dailyNoteLine}>
+                              <strong>Davomat izohi:</strong> <span>{attNote}</span>
+                            </div>
+                          )}
+                          {gradeComment && (
+                            <div className={styles.dailyNoteLine}>
+                              <strong>Baho izohi:</strong> <span>{gradeComment}</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      </>
                     )}
                   </div>
                 );
@@ -1005,6 +1170,8 @@ const ClassJournal = () => {
                           const isDisabled = attStatus === 'absent' || attStatus === 'excused';
                           const grade = grades[student._id]?.[dateStr];
                           const hasGrade = grade !== null && grade !== undefined && grade !== '';
+                          const gradeComment = gradeComments[student._id]?.[dateStr] || '';
+                          const attNote = attendanceNotes[student._id]?.[dateStr] || '';
                           const holidayInfo = isHoliday(dateStr);
                           const beforeRegistration = isBeforeStudentRegistration(student, dateStr);
 
@@ -1031,13 +1198,30 @@ const ClassJournal = () => {
                                     title={beforeRegistration ? "O'quvchi bu sanada hali maktabga kelmagan" : ''}
                                   />
                                   <button
-                                    className={`${styles.btnAttendance} ${attStatus === 'absent' ? styles.btnAttendanceAbsent : attStatus === 'excused' ? styles.btnAttendanceExcused : styles.btnAttendancePresent}`}
-                                    onClick={() => handleAttendanceToggle(student._id, dateStr)}
+                                    type="button"
+                                    className={`${styles.btnAttendance} ${attStatus === 'absent' ? styles.btnAttendanceAbsent : attStatus === 'excused' ? styles.btnAttendanceExcused : styles.btnAttendancePresent} ${attNote ? styles.btnAttendanceHasNote : ''}`}
+                                    onPointerDown={(e) => handleAttendancePointerDown(e, student._id, dateStr)}
+                                    onPointerUp={handleAttendancePointerEnd}
+                                    onPointerLeave={handleAttendancePointerEnd}
+                                    onPointerCancel={handleAttendancePointerEnd}
+                                    onContextMenu={(e) => e.preventDefault()}
+                                    onClick={() => handleAttendanceClick(student._id, dateStr)}
                                     disabled={beforeRegistration}
-                                    title={beforeRegistration ? "O'quvchi bu sanada hali maktabga kelmagan" : getAttendanceLabel(attStatus)}
+                                    title={beforeRegistration ? "O'quvchi bu sanada hali maktabga kelmagan" : `${getAttendanceLabel(attStatus)}${attNote ? ` · Izoh: ${attNote}` : ''} · 2 sekund bosib tursangiz izoh yoziladi`}
                                   >
                                     {getAttendanceIcon(attStatus)}
                                   </button>
+                                  {(hasGrade || gradeComment) && (
+                                    <button
+                                      type="button"
+                                      className={`${styles.gradeCommentBtn} ${gradeComment ? styles.gradeCommentBtnActive : ''}`}
+                                      onClick={() => openGradeComment(student._id, dateStr)}
+                                      title={gradeComment ? `Baho izohi: ${gradeComment}` : "Baho izohi qo'shish"}
+                                      aria-label="Baho izohi"
+                                    >
+                                      <JournalIcon name="comment" size={12} />
+                                    </button>
+                                  )}
                                 </div>
                               )}
                             </td>
@@ -1083,10 +1267,56 @@ const ClassJournal = () => {
             </div>
             <div className={styles.legendNote}>
               <span className={styles.noteIcon}><JournalIcon name="info" size={17} /></span>
-              <span className={styles.noteText}>Yashil katak — baho qo'yilgan. Sariq katak — hali baho qo'yilmagan. Kelmagan yoki sababli bo'lsa baho katagi bloklanadi.</span>
+              <span className={styles.noteText}>Yashil katak — baho qo'yilgan. Sariq katak — hali baho qo'yilmagan. Kelmagan yoki sababli bo'lsa baho katagi bloklanadi. Davomat tugmasini 2 soniya bosib turib izoh yozish mumkin; baho yonidagi belgi orqali baho izohi qo'shiladi.</span>
             </div>
           </div>
         </>
+      )}
+
+      {noteModal && (
+        <div className={styles.noteModalOverlay} onClick={closeNoteModal} role="presentation">
+          <div className={styles.noteModal} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+            <div className={styles.noteModalHead}>
+              <div className={styles.noteModalTitleRow}>
+                <span className={styles.noteModalIcon}><JournalIcon name="comment" size={18} /></span>
+                <div>
+                  <h3 className={styles.noteModalTitle}>
+                    {noteModal.type === 'attendance' ? 'Davomat izohi' : 'Baho izohi'}
+                  </h3>
+                  <p className={styles.noteModalSub}>
+                    {modalStudentName}{modalDateLabel ? ` · ${modalDateLabel}` : ''}
+                    {noteModal.type === 'attendance' && modalAttStatus ? ` · ${getAttendanceLabel(modalAttStatus)}` : ''}
+                  </p>
+                </div>
+              </div>
+              <button type="button" className={styles.noteModalClose} onClick={closeNoteModal} aria-label="Yopish">
+                <JournalIcon name="close" size={18} />
+              </button>
+            </div>
+            <textarea
+              className={styles.noteModalInput}
+              rows={4}
+              maxLength={300}
+              autoFocus
+              value={noteModal.value}
+              onChange={(e) => setNoteModal((prev) => ({ ...prev, value: e.target.value }))}
+              placeholder={noteModal.type === 'attendance'
+                ? "Masalan: betobligi sababli kelmadi, oilaviy sabab..."
+                : "Masalan: mavzuni yaxshi o'zlashtirdi, xatolarni tuzatdi..."}
+            />
+            <div className={styles.noteModalHint}>
+              {noteModal.type === 'attendance'
+                ? "Kelmaganlik yoki sababli holat izohini yozing. Izoh saqlash tugmasi bilan birga saqlanadi."
+                : "Baho qo'yilgan kunga izoh qo'shing. Izoh saqlash tugmasi bilan birga saqlanadi."}
+            </div>
+            <div className={styles.noteModalActions}>
+              <button type="button" className={styles.btn} onClick={closeNoteModal}>Bekor qilish</button>
+              <button type="button" className={`${styles.btn} ${styles.btnPrimary}`} onClick={handleNoteModalSave}>
+                <JournalIcon name="save" size={16} /> Saqlash
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

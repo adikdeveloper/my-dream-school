@@ -618,4 +618,101 @@ router.put('/report', auth, authorize('teacher'), async (req, res) => {
   }
 });
 
+// @route   GET /api/teacher-reports/pending
+// @desc    Topshirilmagan oylik hisobotlar (kirishdagi ogohlantirish uchun)
+// @access  Private/Teacher
+router.get('/pending', auth, authorize('teacher'), async (req, res) => {
+  try {
+    const teacherId = req.user._id;
+    const scope = await getTeacherReportScope(teacherId);
+    const now = schoolNow();
+    const [nowYear, nowMonth] = now.today.split('-').map(Number);
+    const prevYear = nowMonth === 1 ? nowYear - 1 : nowYear;
+    const prevMonth = nowMonth === 1 ? 12 : nowMonth - 1;
+
+    const months = [
+      { year: nowYear, month: nowMonth, isCurrent: true },
+      { year: prevYear, month: prevMonth, isCurrent: false }
+    ];
+
+    if (scope.length === 0) {
+      return res.json({ pending: [], today: now.today });
+    }
+
+    const classIds = scope.map((item) => item._id);
+    const [classDocs, reports] = await Promise.all([
+      Class.find({ _id: { $in: classIds } }).select('name grade section').lean(),
+      TeacherMonthlyReport.find({
+        teacher: teacherId,
+        classId: { $in: classIds },
+        $or: months.map((item) => ({ year: item.year, month: item.month }))
+      }).select('classId year month status submittedAt').lean()
+    ]);
+
+    const classDocById = new Map(classDocs.map((cls) => [String(cls._id), cls]));
+    const reportByKey = new Map(
+      reports.map((item) => [`${String(item.classId)}|${item.year}|${item.month}`, item])
+    );
+
+    const pending = [];
+    for (const classScope of scope) {
+      const classId = String(classScope._id);
+      const classDoc = classDocById.get(classId);
+      const className = getClassLabel(classDoc || classScope);
+
+      for (const item of months) {
+        const report = reportByKey.get(`${classId}|${item.year}|${item.month}`);
+        if (report?.status === 'submitted') continue;
+
+        const deadline = makeDateKey(item.year, item.month, daysInMonth(item.year, item.month));
+        const todayTs = new Date(`${now.today}T00:00:00.000Z`).getTime();
+        const deadlineTs = new Date(`${deadline}T00:00:00.000Z`).getTime();
+        const daysLeft = Math.round((deadlineTs - todayTs) / DAY_MS);
+
+        // Joriy oy ogohlantirishi faqat oyning oxirgi kunlari yaqinlashganda
+        // ko'rsatiladi; o'tgan oy topshirilmagan bo'lsa darhol ogohlantiriladi.
+        if (item.isCurrent && daysLeft > 5) continue;
+
+        if (!item.isCurrent) {
+          const startUTC = new Date(Date.UTC(item.year, item.month - 1, 1));
+          const endUTC = new Date(Date.UTC(item.year, item.month, 1));
+          const hasSchedule = await Schedule.exists({
+            classId: classScope._id,
+            isActive: true,
+            startDate: { $lt: endUTC },
+            endDate: { $gte: startUTC }
+          });
+          if (!hasSchedule && !report) continue;
+        }
+
+        pending.push({
+          classId,
+          className,
+          year: item.year,
+          month: item.month,
+          isCurrent: item.isCurrent,
+          status: report?.status || 'none',
+          submittedAt: report?.submittedAt || null,
+          deadline,
+          daysLeft,
+          isOverdue: daysLeft < 0
+        });
+      }
+    }
+
+    pending.sort((a, b) => (
+      Number(b.isCurrent) - Number(a.isCurrent) ||
+      String(a.className).localeCompare(String(b.className), 'uz')
+    ));
+
+    res.json({ pending, today: now.today });
+  } catch (error) {
+    logger.error('Error loading pending teacher reports', {
+      error: error.message,
+      teacherId: req.user?._id
+    });
+    res.status(500).json({ message: "Kutilayotgan hisobotlarni yuklashda xatolik yuz berdi" });
+  }
+});
+
 module.exports = router;

@@ -111,6 +111,7 @@ app.use('/api/tests', require('./routes/academic/tests'));
 app.use('/api/assignments', require('./routes/academic/assignments'));
 app.use('/api/coins', require('./routes/academic/coins'));
 app.use('/api/teacher-reports', require('./routes/academic/teacherReports'));
+app.use('/api/teacher-lesson-plans', require('./routes/academic/teacherLessonPlans'));
 
 // Routes - Scheduling
 app.use('/api/schedule', require('./routes/scheduling/schedule'));

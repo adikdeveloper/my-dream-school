@@ -124,7 +124,8 @@ router.post('/teacher-daily', auth, authorize('teacher'), requirePermission('gra
   body('date').matches(/^\d{4}-\d{2}-\d{2}$/).bail().isISO8601({ strict: true }),
   body('changes').isArray({ min: 1, max: 500 }),
   body('changes.*.student').isMongoId(),
-  body('changes.*.score').custom((score) => score === null || (typeof score === 'number' && Number.isFinite(score) && score >= 0 && score <= 5))
+  body('changes.*.score').custom((score) => score === null || (typeof score === 'number' && Number.isFinite(score) && score >= 0 && score <= 5)),
+  body('changes.*.description').optional({ nullable: true }).isString().withMessage('Baho izohi matn bo\'lishi kerak')
 ], async (req, res) => {
   if (!validationResult(req).isEmpty()) return res.status(400).json({ message: "Sinf, fan, sana yoki baholar noto'g'ri" });
   const { classId, subjectId, date, changes } = req.body;
@@ -154,9 +155,14 @@ router.post('/teacher-daily', auth, authorize('teacher'), requirePermission('gra
       }
       const selected = new Set([...byStudent.keys()].filter((student) => eligible.has(student)));
       const pending = new Map();
-      for (const { student, score } of changes) {
+      for (const change of changes) {
+        const { student, score } = change;
         if (pending.has(student)) reject("Bitta o'quvchi ikki marta yuborilgan");
-        pending.set(student, score);
+        const rawDescription = change.description;
+        const description = rawDescription === undefined || rawDescription === null
+          ? undefined
+          : String(rawDescription).replace(/\u0000/g, '').trim().slice(0, 300);
+        pending.set(student, { score, description });
         if (score === null) selected.delete(student);
         else {
           if (!eligible.has(student)) reject("Darsga kelmagan yoki sinfga biriktirilmagan o'quvchiga baho qo'yib bo'lmaydi");
@@ -170,18 +176,21 @@ router.post('/teacher-daily', auth, authorize('teacher'), requirePermission('gra
       if (dailyGrading.rotationExceeded(eligible, selected, streak, required)) {
         reject("Oldingi ikki darsda ketma-ket baholangan o'quvchilar o'rniga boshqalarni tanlang");
       }
-      for (const [student, score] of pending) {
+      for (const [student, entry] of pending) {
+        const { score, description } = entry;
         const existing = byStudent.get(student) || [];
         if (score === null) {
           if (existing.length) await Grade.deleteMany({ _id: { $in: existing.map((grade) => grade._id) } }).session(session);
         } else if (existing.length) {
           existing[0].score = score;
+          if (description !== undefined) existing[0].description = description || 'Kundalik baho';
           await existing[0].save({ session });
         } else {
           await new Grade({
             student, subject: subjectId, class: cls._id, teacher: req.user._id,
             schedule: access.schedule?._id || access.substitution?.scheduleId || null,
-            score, maxScore: 5, type: 'daily', date: dailyGrading.dayStart(date), description: 'Kundalik baho'
+            score, maxScore: 5, type: 'daily', date: dailyGrading.dayStart(date),
+            description: description || 'Kundalik baho'
           }).save({ session });
         }
       }

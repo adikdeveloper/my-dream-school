@@ -355,6 +355,46 @@
   text-align: right;
 }
 
+/* O'qituvchi kelmagan kuni — qizil chizilgan */
+.periodAbsent {
+  border-left-color: #c5453b;
+  background: #fdf3f2;
+}
+
+.periodAbsent .periodSubject,
+.periodAbsent .periodClass {
+  color: #b83a30;
+  text-decoration: line-through;
+  text-decoration-color: #c5453b;
+  text-decoration-thickness: 1.5px;
+}
+
+.periodAbsent .subBadge {
+  background: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.subsRowAbsent {
+  background: #fdf6f5;
+}
+
+.subsRowAbsent .subsInfo strong {
+  color: #b83a30;
+  text-decoration: line-through;
+  text-decoration-color: #c5453b;
+}
+
+.subsIconRed {
+  background: #fbecea;
+  color: #c5453b;
+}
+
+.subsNoteAbsent {
+  color: #b83a30;
+  font-weight: 650;
+}
+
 /* ---------- Loading / error / empty ---------- */
 .loading {
   display: flex;

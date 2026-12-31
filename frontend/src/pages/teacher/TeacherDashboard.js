@@ -8,6 +8,8 @@ import GradingMonitor from '../../components/teacher/GradingMonitor';
 import ClassJournal from '../../components/teacher/ClassJournal';
 import Schedule from '../../components/teacher/Schedule';
 import TeacherLessonList from '../../components/teacher/TeacherLessonList';
+import TeacherLessonPlans from '../../components/teacher/TeacherLessonPlans';
+import TeacherAlerts from '../../components/teacher/TeacherAlerts';
 import StudentLists from '../../components/teacher/StudentLists';
 import Tests from '../../components/teacher/Tests';
 import Assignments from '../../components/teacher/Assignments';
@@ -45,6 +47,7 @@ const NAV_SECTIONS = [
     icon: 'book',
     items: [
       { path: '/teacher/lesson-list', label: "Dars ro'yxati", icon: 'grid' },
+      { path: '/teacher/lesson-plans', label: 'Dars rejalar', icon: 'book' },
       { path: '/teacher/substitutions', label: 'Almashtirish', icon: 'swap' },
       { path: '/teacher/students', label: "O'quvchilar", icon: 'users', requiresAssignedClass: true },
       { path: '/teacher/tests', label: 'Testlar', icon: 'test' },
@@ -337,6 +340,7 @@ const TeacherDashboard = () => {
               <Route path="/journal" element={<ClassJournal />} />
               <Route path="/schedule" element={<Schedule />} />
               <Route path="/lesson-list" element={<TeacherLessonList />} />
+              <Route path="/lesson-plans" element={<TeacherLessonPlans />} />
               <Route path="/substitutions" element={<Substitutions accent="#d9a441" />} />
               <Route path="/students" element={assignedClassRoute(<StudentLists />)} />
               <Route path="/tests" element={<Tests />} />
@@ -354,6 +358,8 @@ const TeacherDashboard = () => {
           </div>
         </main>
       </div>
+
+      <TeacherAlerts />
     </div>
   );
 };

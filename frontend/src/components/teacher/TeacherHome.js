@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import apiService from '../../services/apiService';
 import { formatUzShortDate, formatUzWeekdayDate } from '../../utils/uzDate';
+import { schoolDateKey, schoolWeekday, toSchoolDate } from '../../utils/schoolTime';
 import GradingMonitor from './GradingMonitor';
 import TeacherUiIcon from './TeacherUiIcon';
 import styles from './TeacherHome.module.css';
@@ -37,7 +38,17 @@ const toMinutes = (value) => {
   return hours * 60 + minutes;
 };
 
-const formatDate = (value) => formatUzShortDate(value);
+// "YYYY-MM-DD" sana kalitini brauzer timezone'idan qat'i nazar to'g'ri ko'rsatish uchun
+const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const formatDate = (value) => {
+  if (typeof value === 'string') {
+    const match = value.match(DATE_ONLY_RE);
+    if (match) {
+      return formatUzShortDate(new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+    }
+  }
+  return formatUzShortDate(value);
+};
 
 const formatLongDate = (date = new Date()) => formatUzWeekdayDate(date);
 
@@ -49,9 +60,12 @@ const TeacherHome = ({ greeting, canViewGrading = true }) => {
     totalStudents: 0,
     presentToday: 0,
     absentToday: 0,
+    markedToday: 0,
     attendanceRate: 0,
     pendingGrades: 0,
-    activeAssignments: 0
+    activeAssignments: 0,
+    isHoliday: false,
+    holidayName: ''
   });
   const [todaySchedule, setTodaySchedule] = useState([]);
   const [weeklyCounts, setWeeklyCounts] = useState({});
@@ -67,14 +81,43 @@ const TeacherHome = ({ greeting, canViewGrading = true }) => {
     return () => clearInterval(timer);
   }, []);
 
-  const loadSchedule = useCallback(async () => {
+  // Maktab vaqti (UTC+5) — brauzer vaqti zonasi noto'g'ri bo'lsa ham to'g'ri ishlaydi.
+  const schoolNow = useMemo(() => toSchoolDate(now), [now]);
+  const todayDateKey = useMemo(() => schoolDateKey(now), [now]);
+  const userId = user?._id;
+
+  const loadSchedule = useCallback(async (todayDate = schoolDateKey()) => {
     try {
-      const schedule = await apiService.getTeacherSchedule();
+      const todayKey = schoolWeekday();
+      const [schedule, overlay] = await Promise.all([
+        apiService.getTeacherSchedule(),
+        apiService.getSubstitutionOverlay(todayDate, todayDate).catch(() => [])
+      ]);
       const list = Array.isArray(schedule) ? schedule : [];
-      const todayKey = new Date().toLocaleDateString('en-US', { weekday: 'long' });
       const todayPeriods = list.find((day) => day.day === todayKey)?.periods || [];
 
+      // Bugungi almashtirishlar: mening darsimni boshqa o'qituvchi o'tsa — ro'yxatdan
+      // chiqariladi; men boshqa o'qituvchi o'rniga o'tsam — ro'yxatga qo'shiladi.
+      const myId = userId ? String(userId) : null;
+      const todaysSubs = Array.isArray(overlay) ? overlay : [];
+      const periodKey = (classId, startTime, endTime) => `${classId || ''}|${startTime || ''}|${endTime || ''}`;
+      const coveredByOthers = new Set();
+      const incomingSubs = [];
+      if (myId) {
+        todaysSubs.forEach((sub) => {
+          const originalId = sub.originalTeacher?._id ? String(sub.originalTeacher._id) : null;
+          const substituteId = sub.substituteTeacher?._id ? String(sub.substituteTeacher._id) : null;
+          if (originalId === myId && substituteId && substituteId !== myId) {
+            coveredByOthers.add(periodKey(sub.classId, sub.startTime, sub.endTime));
+          }
+          if (substituteId === myId && originalId !== myId) {
+            incomingSubs.push(sub);
+          }
+        });
+      }
+
       const formatted = todayPeriods
+        .filter((period) => !coveredByOthers.has(periodKey(period.classId, period.startTime, period.endTime)))
         .map((period, index) => ({
           id: `${period.startTime || index}-${period.subject?._id || index}`,
           start: period.startTime || '',
@@ -83,8 +126,23 @@ const TeacherHome = ({ greeting, canViewGrading = true }) => {
           className: period.className || period.class?.name || 'Sinf',
           room: period.room || '',
           teacher: period.teacher ? `${period.teacher.firstName || ''} ${period.teacher.lastName || ''}`.trim() : ''
-        }))
-        .sort((a, b) => (toMinutes(a.start) ?? 0) - (toMinutes(b.start) ?? 0));
+        }));
+
+      incomingSubs.forEach((sub, index) => {
+        formatted.push({
+          id: `sub-${sub._id || index}`,
+          start: sub.startTime || '',
+          end: sub.endTime || '',
+          subject: sub.subjectName || 'Fan',
+          className: sub.className || 'Sinf',
+          room: '',
+          teacher: sub.originalTeacher?.name || '',
+          isSubstitution: true,
+          originalTeacher: sub.originalTeacher?.name || ''
+        });
+      });
+
+      formatted.sort((a, b) => (toMinutes(a.start) ?? 0) - (toMinutes(b.start) ?? 0));
 
       setTodaySchedule(formatted);
 
@@ -97,7 +155,7 @@ const TeacherHome = ({ greeting, canViewGrading = true }) => {
       setTodaySchedule([]);
       setWeeklyCounts({});
     }
-  }, []);
+  }, [userId]);
 
   const loadUngraded = useCallback(async () => {
     try {
@@ -136,9 +194,12 @@ const TeacherHome = ({ greeting, canViewGrading = true }) => {
         totalStudents: data?.totalStudents || 0,
         presentToday: data?.presentToday || 0,
         absentToday: data?.absentToday || 0,
+        markedToday: data?.markedToday || 0,
         attendanceRate: Number(data?.attendanceRate) || 0,
         pendingGrades: data?.pendingGrades || 0,
-        activeAssignments: data?.activeAssignments || 0
+        activeAssignments: data?.activeAssignments || 0,
+        isHoliday: Boolean(data?.isHoliday),
+        holidayName: data?.holidayName || ''
       });
     } catch (err) {
       setError(err.response?.data?.message || "Statistika ma'lumotlarini yuklashda xatolik");
@@ -161,45 +222,50 @@ const TeacherHome = ({ greeting, canViewGrading = true }) => {
     let mounted = true;
     (async () => {
       setLoading(true);
-      await Promise.allSettled([loadSchedule(), loadStats(), loadUngraded()]);
+      await Promise.allSettled([loadSchedule(todayDateKey), loadStats(), loadUngraded()]);
       if (mounted) setLoading(false);
     })();
     loadAnnouncements();
     return () => { mounted = false; };
-  }, [loadSchedule, loadStats, loadUngraded, loadAnnouncements]);
+  }, [loadSchedule, loadStats, loadUngraded, loadAnnouncements, todayDateKey]);
 
   const lessonStatus = useCallback((lesson) => {
     const start = toMinutes(lesson.start);
     const end = toMinutes(lesson.end);
-    const current = now.getHours() * 60 + now.getMinutes();
+    const current = schoolNow.getHours() * 60 + schoolNow.getMinutes();
     if (start == null || end == null) return { key: 'upcoming', label: 'Kutilmoqda' };
     if (current >= end) return { key: 'done', label: 'Tugagan' };
     if (current >= start) return { key: 'live', label: 'Davom etmoqda' };
     return { key: 'upcoming', label: 'Kutilmoqda' };
-  }, [now]);
+  }, [schoolNow]);
 
-  const activeLesson = useMemo(
-    () => todaySchedule.find((lesson) => lessonStatus(lesson).key === 'live'),
-    [todaySchedule, lessonStatus]
+  // Bayram kuni darslar ko'rsatilmaydi
+  const visibleSchedule = useMemo(
+    () => (stats.isHoliday ? [] : todaySchedule),
+    [stats.isHoliday, todaySchedule]
   );
 
+  const activeLesson = useMemo(
+    () => visibleSchedule.find((lesson) => lessonStatus(lesson).key === 'live'),
+    [visibleSchedule, lessonStatus]
+  );
+
+  // Qoida: davomat yozuvlari bo'lmasa 100% (0% emas). Kelmaganlar — faqat
+  // "kelmadi/sababli" deb belgilangan o'quvchilar (belgilanmaganlar emas).
   const attendanceRate = useMemo(() => {
-    if (stats.attendanceRate > 0) return Math.min(100, Math.round(stats.attendanceRate));
-    if (!stats.totalStudents) return 0;
-    return Math.min(100, Math.round((stats.presentToday / stats.totalStudents) * 100));
+    if (!stats.totalStudents || stats.isHoliday) return 0;
+    if (stats.markedToday > 0) return Math.min(100, Math.max(0, Math.round(stats.attendanceRate)));
+    return 100;
   }, [stats]);
 
-  const absenceCount = useMemo(() => {
-    if (stats.absentToday > 0) return stats.absentToday;
-    return Math.max(0, stats.totalStudents - stats.presentToday);
-  }, [stats]);
+  const absenceCount = Math.max(0, stats.absentToday || 0);
 
   const weeklyMax = useMemo(() => {
     const values = Object.values(weeklyCounts);
     return Math.max(1, ...values);
   }, [weeklyCounts]);
 
-  const todayKey = now.toLocaleDateString('en-US', { weekday: 'long' });
+  const todayKey = schoolWeekday(now);
   const totalWeekLessons = useMemo(
     () => Object.values(weeklyCounts).reduce((sum, value) => sum + value, 0),
     [weeklyCounts]
@@ -216,7 +282,7 @@ const TeacherHome = ({ greeting, canViewGrading = true }) => {
     {
       label: 'Bugun kelganlar',
       value: stats.presentToday,
-      note: `${attendanceRate}% davomat`,
+      note: stats.isHoliday ? "Bugun dars yo'q" : `${attendanceRate}% davomat`,
       icon: 'check',
       tone: 'green'
     },
@@ -285,16 +351,18 @@ const TeacherHome = ({ greeting, canViewGrading = true }) => {
 
       <header className={styles.head}>
         <div>
-          <p className={styles.eyebrow}>{formatLongDate(now)}</p>
+          <p className={styles.eyebrow}>{formatLongDate(schoolNow)}</p>
           <h1 className={styles.title}>
-            {greeting || getGreeting(now)}, {user?.firstName || "o'qituvchi"}!
+            {greeting || getGreeting(schoolNow)}, {user?.firstName || "o'qituvchi"}!
           </h1>
           <p className={styles.subtitle}>
-            {activeLesson
-              ? `Hozir ${activeLesson.subject} darsi davom etmoqda · ${activeLesson.className}`
-              : todaySchedule.length > 0
-                ? `Bugun sizda ${todaySchedule.length} ta dars bor. Kuningiz samarali o'tsin.`
-                : "Bugun darslaringiz yo'q. Vazifalar va baholashni tekshirib ko'ring."}
+            {stats.isHoliday
+              ? `Bugun bayram${stats.holidayName ? `: ${stats.holidayName}` : ''}. Darslar yo'q — yaxshi dam oling.`
+              : activeLesson
+                ? `Hozir ${activeLesson.subject} darsi davom etmoqda · ${activeLesson.className}`
+                : visibleSchedule.length > 0
+                  ? `Bugun sizda ${visibleSchedule.length} ta dars bor. Kuningiz samarali o'tsin.`
+                  : "Bugun darslaringiz yo'q. Vazifalar va baholashni tekshirib ko'ring."}
           </p>
         </div>
         <div className={styles.headActions}>
@@ -332,7 +400,13 @@ const TeacherHome = ({ greeting, canViewGrading = true }) => {
             <div className="td-card-head">
               <div>
                 <h2 className="td-card-title">Bugungi darslar</h2>
-                <p className="td-card-sub">{todaySchedule.length > 0 ? `${todaySchedule.length} ta dars rejalashtirilgan` : "Bugun uchun dars yo'q"}</p>
+                <p className="td-card-sub">
+                  {stats.isHoliday
+                    ? "Bugun bayram — dars yo'q"
+                    : visibleSchedule.length > 0
+                      ? `${visibleSchedule.length} ta dars rejalashtirilgan`
+                      : "Bugun uchun dars yo'q"}
+                </p>
               </div>
               <button type="button" className="td-card-link" onClick={() => navigate('/teacher/schedule')}>
                 Haftalik jadval <TeacherUiIcon name="arrow" size={13} />
@@ -351,15 +425,19 @@ const TeacherHome = ({ greeting, canViewGrading = true }) => {
                   </div>
                 ))}
               </div>
-            ) : todaySchedule.length === 0 ? (
+            ) : visibleSchedule.length === 0 ? (
               <div className="td-empty">
                 <span className="td-empty-icon"><TeacherUiIcon name="calendar" size={20} /></span>
                 <strong>Bugun dars yo'q</strong>
-                <span>Dars jadvalini tekshirib ko'ring yoki dam oling.</span>
+                <span>
+                  {stats.isHoliday
+                    ? (stats.holidayName ? `${stats.holidayName} munosabati bilan dam olish kuni.` : 'Bayram kuni — dam oling.')
+                    : "Dars jadvalini tekshirib ko'ring yoki dam oling."}
+                </span>
               </div>
             ) : (
               <div className={styles.lessonList}>
-                {todaySchedule.map((lesson, index) => {
+                {visibleSchedule.map((lesson, index) => {
                   const status = lessonStatus(lesson);
                   return (
                     <div className={`${styles.lessonRow} ${status.key === 'live' ? styles.lessonLive : ''}`} key={lesson.id}>
@@ -373,6 +451,9 @@ const TeacherHome = ({ greeting, canViewGrading = true }) => {
                         <span>
                           {lesson.className}
                           {lesson.room ? ` · ${lesson.room}-xona` : ''}
+                          {lesson.isSubstitution
+                            ? ` · ${lesson.originalTeacher ? `${lesson.originalTeacher} o'rniga` : "O'rniga dars"}`
+                            : ''}
                         </span>
                       </div>
                       <span className={`td-chip ${status.key === 'live' ? 'td-chip--gold' : status.key === 'done' ? 'td-chip--gray' : 'td-chip--blue'}`}>
@@ -471,7 +552,7 @@ const TeacherHome = ({ greeting, canViewGrading = true }) => {
               <div className="td-card-head">
                 <div>
                   <h2 className="td-card-title">Davomat</h2>
-                  <p className="td-card-sub">Bugungi ko'rsatkich</p>
+                  <p className="td-card-sub">{stats.isHoliday ? 'Bugun bayram' : "Bugungi ko'rsatkich"}</p>
                 </div>
               </div>
               <div className={styles.attendance}>

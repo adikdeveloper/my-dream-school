@@ -9,6 +9,7 @@ const { requirePermission } = require('../../middleware/permissions');
 const { rateLimiters } = require('../../middleware/rateLimit');
 const { securityMiddleware, sanitizeString } = require('../../middleware/security');
 const { syncScheduleToClassAndUser } = require('../../utils/scheduleSynchronizer');
+const { schoolNow, dateRange, timeToMinutes } = require('../../services/dailyGrading');
 
 // Apply security middleware to all routes
 router.use(securityMiddleware);
@@ -366,6 +367,12 @@ router.get('/teacher', rateLimiters.api, auth, authorize('teacher', 'admin', 'di
 
     // Optimized query with projection to reduce data transfer
     const teacherUserId = req.query.teacherId || req.user._id || req.user.id;
+    const currentTeacherId = teacherUserId.toString();
+
+    // Maktab vaqti bo'yicha bugungi sana (UTC+5) — server timezone'iga bog'liq emas.
+    const { today } = schoolNow();
+    const range = dateRange(today);
+
     const classes = await Class.find({
       'subjects.teacher': teacherUserId,
       isActive: true
@@ -373,52 +380,69 @@ router.get('/teacher', rateLimiters.api, auth, authorize('teacher', 'admin', 'di
       .select('name _id') // Only select needed fields
       .lean(); // Use lean for better performance
 
+    // Faqat bugungi sanaga tegishli FAOL jadval olinadi. Eskirgan (muddati o'tgan),
+    // hali boshlanmagan yoki arxivlangan jadval ko'rsatilmaydi.
+    // Bir sinfda bir nechta mos jadval bo'lsa — eng so'nggi boshlangani tanlanadi.
+    const schedules = classes.length === 0 ? [] : await Schedule.find({
+      classId: { $in: classes.map((cls) => cls._id) },
+      isActive: true,
+      startDate: { $lt: range.$lt },
+      endDate: { $gte: range.$gte }
+    })
+      .populate('schedule.periods.subject', 'name code color')
+      .populate('schedule.periods.teacher', 'firstName lastName email')
+      .sort({ startDate: -1 })
+      .lean();
+
+    const scheduleByClass = new Map();
+    schedules.forEach((schedule) => {
+      const key = String(schedule.classId);
+      if (!scheduleByClass.has(key)) scheduleByClass.set(key, schedule);
+    });
+
     // Build teacher schedule with optimized algorithm
+    // (Bayram kunlari sana bilan bog'liq — /stats/teacher/today da hisobga olinadi,
+    // bu yerda esa haftalik jadval shabloni o'zgarishsiz qaytariladi.)
     const teacherScheduleMap = new Map();
     const dayOrder = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-    // Get the teacher's user ID as string for comparison
-    const currentTeacherId = teacherUserId.toString();
+    classes.forEach((classItem) => {
+      const currentSchedule = scheduleByClass.get(String(classItem._id));
+      if (!currentSchedule) return;
 
-    // Get schedules for all teacher's classes
-    for (const classItem of classes) {
-      const currentSchedule = await Schedule.findCurrentSchedule(classItem._id);
+      currentSchedule.schedule.forEach(daySchedule => {
+        // Get or create day entry
+        if (!teacherScheduleMap.has(daySchedule.day)) {
+          teacherScheduleMap.set(daySchedule.day, {
+            day: daySchedule.day,
+            periods: []
+          });
+        }
 
-      if (currentSchedule) {
-        currentSchedule.schedule.forEach(daySchedule => {
-          // Get or create day entry
-          if (!teacherScheduleMap.has(daySchedule.day)) {
-            teacherScheduleMap.set(daySchedule.day, {
-              day: daySchedule.day,
-              periods: []
+        const teacherDay = teacherScheduleMap.get(daySchedule.day);
+
+        // Add only periods where this teacher teaches
+        (daySchedule.periods || []).forEach(period => {
+          // Check if period has teacher and handle both populated and non-populated cases
+          const periodTeacherId = period.teacher?._id?.toString() || period.teacher?.toString();
+          if (periodTeacherId && periodTeacherId === currentTeacherId) {
+            teacherDay.periods.push({
+              ...period,
+              className: classItem.name,
+              classId: classItem._id
             });
           }
-
-          const teacherDay = teacherScheduleMap.get(daySchedule.day);
-
-          // Add only periods where this teacher teaches
-          daySchedule.periods.forEach(period => {
-            // Check if period has teacher and handle both populated and non-populated cases
-            const periodTeacherId = period.teacher?._id?.toString() || period.teacher?.toString();
-            if (periodTeacherId && periodTeacherId === currentTeacherId) {
-              teacherDay.periods.push({
-                ...period.toObject ? period.toObject() : { ...period },
-                className: classItem.name,
-                classId: classItem._id
-              });
-            }
-          });
         });
-      }
-    }
+      });
+    });
 
     // Convert map to sorted array
     const teacherSchedule = Array.from(teacherScheduleMap.values());
 
-    // Sort days and periods
+    // Sort days and periods ("9:00" va "10:00" ni daqiqa bo'yicha to'g'ri saralash uchun)
     teacherSchedule.sort((a, b) => dayOrder.indexOf(a.day) - dayOrder.indexOf(b.day));
     teacherSchedule.forEach(day => {
-      day.periods.sort((a, b) => a.startTime.localeCompare(b.startTime));
+      day.periods.sort((a, b) => (timeToMinutes(a.startTime) ?? 0) - (timeToMinutes(b.startTime) ?? 0));
     });
 
     res.json(teacherSchedule);

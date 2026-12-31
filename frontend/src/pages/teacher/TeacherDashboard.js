@@ -22,6 +22,7 @@ import ChatPage from '../../components/chat/ChatPage';
 import NotificationInbox from '../../components/common/NotificationInbox';
 import TeacherUiIcon from '../../components/teacher/TeacherUiIcon';
 import apiService from '../../services/apiService';
+import { toSchoolDate } from '../../utils/schoolTime';
 import '../director/DirectorDashboard.css';
 import './TeacherDashboard.css';
 
@@ -74,7 +75,8 @@ const NAV_SECTIONS = [
 ];
 
 const getGreeting = (date = new Date()) => {
-  const hour = date.getHours();
+  // Salomlashish maktab vaqti (UTC+5) bo'yicha aniqlanadi
+  const hour = toSchoolDate(date).getHours();
   if (hour < 12) return 'Xayrli tong';
   if (hour < 18) return 'Xayrli kun';
   return 'Xayrli kech';

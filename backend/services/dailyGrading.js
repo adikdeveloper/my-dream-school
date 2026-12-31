@@ -11,6 +11,18 @@ const dayStart = (date) => new Date(dayKey(date));
 const dateRange = (date) => ({ $gte: dayStart(date), $lt: new Date(+dayStart(date) + DAY_MS) });
 const weekday = (date) => new Date(date).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
 const targetCount = (count) => Math.ceil(count * 2 / 5);
+
+// "9:00", "09:00", "14:35" kabi vaqtlarni daqiqaga aylantiradi.
+// Satr taqqoslash ("9:00" > "10:00") noto'g'ri natija bergani uchun ishlatiladi.
+function timeToMinutes(value) {
+  if (typeof value !== 'string') return null;
+  const match = value.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
 const absence = ['absent', 'excused', 'kelmadi', 'sababli'];
 const dailyFilter = { type: 'daily', isExam: { $ne: true } };
 
@@ -125,7 +137,8 @@ async function teacherGradingStatus(teacher, date, options = {}) {
     schedulePeriods(schedule, date).forEach((period, index) => {
       const replacement = replacementBySlot.get(`${cls._id}|${index}`);
       const owner = replacement?.substituteTeacher || period.teacher;
-      if (!period.subject || !owner || (date === today && period.endTime > time)) return;
+      const endMinutes = timeToMinutes(period.endTime);
+      if (!period.subject || !owner || (date === today && endMinutes != null && endMinutes > timeToMinutes(time))) return;
       const key = `${period.subject._id}|${owner._id}`;
       if (!entries.has(key)) entries.set(key, { period, owner });
     });
@@ -154,6 +167,6 @@ async function teacherGradingStatus(teacher, date, options = {}) {
 module.exports = {
   activeOnDate, absence,
   teacherGradingStatus,
-  DAY_MS, dayKey, dayStart, dateRange, schoolNow, dailyFilter, gradingContext,
+  DAY_MS, dayKey, dayStart, dateRange, schoolNow, dailyFilter, gradingContext, timeToMinutes,
   rosterForClass, scheduleOnDate, schedulePeriods, previousStreak, rotationExceeded, targetCount
 };

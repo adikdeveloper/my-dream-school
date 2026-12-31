@@ -6,6 +6,11 @@ const { requirePermission } = require('../../middleware/permissions');
 
 const router = express.Router();
 
+// E'lon prioriteti og'irligi: urgent > high > normal > low.
+// DB'dagi satr bo'yicha saralash noto'g'ri tartib beradi (urgent, normal, low, high).
+const PRIORITY_WEIGHT = { urgent: 4, high: 3, normal: 2, low: 1 };
+const priorityWeight = (value) => PRIORITY_WEIGHT[value] || 0;
+
 // @route   GET /api/announcements
 // @desc    Get announcements
 // @access  Private
@@ -30,10 +35,19 @@ router.get('/', auth, async (req, res) => {
     const announcements = await Announcement.find(query)
       .populate('author', 'firstName lastName')
       .populate('targetClass', 'name grade section')
-      .sort({ priority: -1, publishDate: -1 })
-      .limit(50);
+      .lean();
 
-    res.json(announcements);
+    const sorted = announcements
+      .sort((a, b) => {
+        const diff = priorityWeight(b.priority) - priorityWeight(a.priority);
+        if (diff !== 0) return diff;
+        const dateA = new Date(a.publishDate || a.createdAt || 0).getTime();
+        const dateB = new Date(b.publishDate || b.createdAt || 0).getTime();
+        return dateB - dateA;
+      })
+      .slice(0, 50);
+
+    res.json(sorted);
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
   }

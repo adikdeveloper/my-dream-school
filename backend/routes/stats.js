@@ -11,10 +11,11 @@ const Attendance = require('../models/academic/Attendance');
 const Assignment = require('../models/academic/Assignment');
 const Announcement = require('../models/communication/Announcement');
 const Schedule = require('../models/scheduling/Schedule');
+const Holiday = require('../models/scheduling/Holiday');
 const Payment = require('../models/financial/Payment');
 const StudentFee = require('../models/financial/StudentFee');
 const scheduleValidator = require('../utils/scheduleValidator');
-const { schoolNow, teacherGradingStatus, targetCount, activeOnDate, absence, dayKey, rosterForClass } = require('../services/dailyGrading');
+const { schoolNow, teacherGradingStatus, targetCount, activeOnDate, absence, dayKey, dateRange, rosterForClass } = require('../services/dailyGrading');
 const gradingMonitorService = require('../services/gradingMonitorService');
 
 // @route   GET /api/stats/admin
@@ -1174,89 +1175,107 @@ router.get('/teacher/today', auth, authorize('teacher', 'admin', 'director', 'su
   try {
     const teacherId = req.query.teacherId || req.user._id;
 
-    // Bugungi sana
-    const today = new Date();
-    const todayStart = new Date(today.setHours(0, 0, 0, 0));
-    const todayEnd = new Date(today.setHours(23, 59, 59, 999));
+    // Maktab vaqti bo'yicha bugungi sana (UTC+5) — server timezone'iga bog'liq emas.
+    const { today } = schoolNow();
+    const range = dateRange(today);
 
-    // O'qituvchi dars beradigan sinflarni olish
+    // O'qituvchi dars beradigan faol sinflar
     const teacherClasses = await Class.find({
-      'subjects.teacher': teacherId
-    }).populate('students', '_id').lean();
+      'subjects.teacher': teacherId,
+      isActive: true
+    }).select('name students').lean();
+    const classIds = teacherClasses.map((cls) => cls._id);
 
-    if (teacherClasses.length === 0) {
-      return res.json({
-        totalStudents: 0,
-        presentToday: 0,
-        absentToday: 0,
-        attendanceRate: 0,
-        pendingGrades: 0,
-        activeAssignments: 0
-      });
-    }
-
-    // Barcha o'quvchilar ID larini yig'ish
-    const allStudentIds = [];
-    const classIds = [];
-
-    teacherClasses.forEach(cls => {
-      classIds.push(cls._id);
-      cls.students.forEach(student => {
-        if (!allStudentIds.includes(student._id.toString())) {
-          allStudentIds.push(student._id.toString());
+    // O'quvchilar User.classId va Class.students ikkalasidan olinadi (rosterForClass).
+    // Faqat faol va bugungi sanada o'qiyotgan o'quvchilar hisobga olinadi.
+    const rosters = await Promise.all(teacherClasses.map((cls) => rosterForClass(cls)));
+    const studentsById = new Map();
+    rosters.forEach((roster) => {
+      roster.forEach((student) => {
+        const key = String(student._id);
+        if (!studentsById.has(key) && activeOnDate(student, today)) {
+          studentsById.set(key, student);
         }
       });
     });
+    const studentIds = [...studentsById.values()].map((student) => student._id);
+    const totalStudents = studentIds.length;
 
-    const totalStudents = allStudentIds.length;
-
-    // Bugungi davomatni hisoblash
-    const todayAttendance = await Attendance.aggregate([
+    // Bugungi davomat. Bir o'quvchining kunda bir nechta dars yozuvi bo'lishi mumkin:
+    // kamida bitta "kelgan" (present/keldi/late) yozuvi bo'lsa — kelgan,
+    // aks holda (faqat absent/excused/kelmadi/sababli) — kelmagan hisoblanadi.
+    const attendanceRows = totalStudents === 0 ? [] : await Attendance.aggregate([
       {
         $match: {
           class: { $in: classIds },
-          date: { $gte: todayStart, $lte: todayEnd }
+          student: { $in: studentIds },
+          date: range
         }
       },
       {
         $group: {
           _id: '$student',
-          status: { $first: '$status' }
+          statuses: { $addToSet: '$status' }
         }
       }
     ]);
 
-    // Kelganlarni hisoblash
-    const presentToday = todayAttendance.filter(
-      att => att.status === 'present' || att.status === 'keldi'
-    ).length;
-
-    const absentToday = todayAttendance.filter(
-      att => att.status === 'absent' || att.status === 'kelmadi'
-    ).length;
-
-    // Davomat foizi
-    const checkedStudents = todayAttendance.length;
-    const attendanceRate = checkedStudents > 0
-      ? Math.round((presentToday / checkedStudents) * 100)
-      : 0;
-
-    // Faol topshiriqlar soni
-    const activeAssignments = await Assignment.countDocuments({
-      teacher: teacherId,
-      status: 'active'
+    const PRESENT_STATUSES = new Set(['present', 'keldi', 'late']);
+    let presentToday = 0;
+    let absentToday = 0;
+    attendanceRows.forEach((row) => {
+      if ((row.statuses || []).some((status) => PRESENT_STATUSES.has(status))) {
+        presentToday += 1;
+      } else {
+        absentToday += 1;
+      }
     });
+    const markedToday = presentToday + absentToday;
 
-    // Kutilayotgan baholar (topshirilgan, lekin baholanmagan)
-    const assignmentsWithSubmissions = await Assignment.find({
-      teacher: teacherId,
-      status: 'active'
-    }).lean();
+    // Bugun bayrammi? Global bayram yoki sinf jadvalidagi bayram sanasi.
+    const [globalHoliday, schedulesWithHoliday] = await Promise.all([
+      Holiday.findOne({
+        isActive: true,
+        $or: [
+          { date: range },
+          { date: { $lt: range.$lt }, endDate: { $gte: range.$gte } }
+        ]
+      }).select('name').lean(),
+      classIds.length === 0 ? [] : Schedule.find({
+        classId: { $in: classIds },
+        isActive: true,
+        startDate: { $lt: range.$lt },
+        endDate: { $gte: range.$gte },
+        'holidays.date': range
+      }).select('holidays').limit(10).lean()
+    ]);
+    const scheduleHoliday = schedulesWithHoliday
+      .flatMap((item) => item.holidays || [])
+      .find((item) => item.date && item.date >= range.$gte && item.date < range.$lt);
+    const holidayName = globalHoliday?.name || scheduleHoliday?.name || '';
+    const isHoliday = Boolean(holidayName);
 
+    // Yozuv bo'lmasa davomat 100% (loyiha qoidasi: "Kelmadi" belgilanmaguncha kamaymaydi).
+    // Bayram kunida davomat ko'rsatkichi 0 bo'ladi.
+    const attendanceRate = markedToday > 0
+      ? Math.round((presentToday / markedToday) * 100)
+      : (totalStudents > 0 && !isHoliday ? 100 : 0);
+
+    const assignments = await Assignment.find({ teacher: teacherId })
+      .select('status dueDate submissions.status')
+      .lean();
+
+    const now = new Date();
+    let activeAssignments = 0;
     let pendingGrades = 0;
-    assignmentsWithSubmissions.forEach(assignment => {
-      pendingGrades += assignment.submissions.filter(
-        s => s.status === 'submitted'
+    assignments.forEach((assignment) => {
+      // Muddati o'tgan topshiriq faol hisoblanmaydi.
+      if (assignment.status === 'active' && (!assignment.dueDate || new Date(assignment.dueDate) >= now)) {
+        activeAssignments += 1;
+      }
+      // Topshirilgan, lekin hali baholanmagan javoblar (topshiriq holatidan qat'i nazar).
+      pendingGrades += (assignment.submissions || []).filter(
+        (submission) => submission.status === 'submitted'
       ).length;
     });
 
@@ -1264,9 +1283,12 @@ router.get('/teacher/today', auth, authorize('teacher', 'admin', 'director', 'su
       totalStudents,
       presentToday,
       absentToday,
+      markedToday,
       attendanceRate,
       pendingGrades,
-      activeAssignments
+      activeAssignments,
+      isHoliday,
+      holidayName
     });
   } catch (error) {
     res.status(500).json({ message: 'Server error', error: error.message });

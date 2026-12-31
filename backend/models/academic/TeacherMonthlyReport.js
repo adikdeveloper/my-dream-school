@@ -1,0 +1,142 @@
+const mongoose = require('mongoose');
+
+// O'qituvchining bir sinf bo'yicha oylik hisoboti:
+// dars sanalari + mavzular, o'quvchilar natijalari va 3 bo'limli umumiy xulosa.
+const reportLessonSchema = new mongoose.Schema({
+  key: {
+    type: String,
+    required: true
+  },
+  date: {
+    type: String,
+    required: true
+  },
+  weekday: {
+    type: String,
+    default: ''
+  },
+  periodIndex: {
+    type: Number,
+    default: 0
+  },
+  startTime: {
+    type: String,
+    default: ''
+  },
+  endTime: {
+    type: String,
+    default: ''
+  },
+  subjectId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Subject',
+    default: null
+  },
+  subjectName: {
+    type: String,
+    default: ''
+  },
+  topic: {
+    type: String,
+    default: '',
+    maxlength: 500
+  },
+  isSubstitution: {
+    type: Boolean,
+    default: false
+  }
+}, { _id: false });
+
+const reportStudentSchema = new mongoose.Schema({
+  student: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true
+  },
+  firstName: {
+    type: String,
+    default: ''
+  },
+  lastName: {
+    type: String,
+    default: ''
+  },
+  studentId: {
+    type: String,
+    default: ''
+  },
+  results: [{
+    lessonKey: {
+      type: String,
+      required: true
+    },
+    value: {
+      type: String,
+      default: '',
+      maxlength: 30
+    }
+  }],
+  monthlyResult: {
+    type: String,
+    default: '',
+    maxlength: 100
+  }
+}, { _id: false });
+
+const teacherMonthlyReportSchema = new mongoose.Schema({
+  teacher: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    required: true,
+    index: true
+  },
+  classId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Class',
+    required: true,
+    index: true
+  },
+  className: {
+    type: String,
+    default: ''
+  },
+  year: {
+    type: Number,
+    required: true,
+    min: 2000,
+    max: 2100
+  },
+  month: {
+    type: Number,
+    required: true,
+    min: 1,
+    max: 12
+  },
+  lessons: [reportLessonSchema],
+  students: [reportStudentSchema],
+  summary: {
+    // 1. O'rgandi — o'zlashtirgan mavzular
+    learned: { type: String, default: '', maxlength: 4000 },
+    // 2. Qiynalyabdi — qiyinchilik tug'dirgan joylar
+    struggling: { type: String, default: '', maxlength: 4000 },
+    // 3. To'g'rlanyabdi — ustida ishlanayotgan / tuzatilayotgan yo'nalishlar
+    correcting: { type: String, default: '', maxlength: 4000 }
+  },
+  status: {
+    type: String,
+    enum: ['draft', 'submitted'],
+    default: 'draft'
+  },
+  submittedAt: {
+    type: Date,
+    default: null
+  }
+}, { timestamps: true });
+
+// Bitta o'qituvchi, sinf, yil va oy uchun bitta hisobot
+teacherMonthlyReportSchema.index(
+  { teacher: 1, classId: 1, year: 1, month: 1 },
+  { unique: true }
+);
+
+module.exports = mongoose.model('TeacherMonthlyReport', teacherMonthlyReportSchema);

@@ -625,6 +625,22 @@ const apiService = {
     return response.data;
   },
 
+  // O'qituvchi oylik hisobotlari (Hisobot topshirish)
+  getTeacherReportClasses: async () => {
+    const response = await api.get('/teacher-reports/classes');
+    return response.data;
+  },
+
+  getTeacherMonthlyReport: async (params = {}) => {
+    const response = await api.get('/teacher-reports/report', { params });
+    return response.data;
+  },
+
+  saveTeacherMonthlyReport: async (reportData) => {
+    const response = await api.put('/teacher-reports/report', reportData);
+    return response.data;
+  },
+
   // O'qituvchining bugungi statistikasi (real ma'lumotlar)
   getTeacherTodayStats: async (teacherId = null) => {
     const url = teacherId ? `/stats/teacher/today?teacherId=${teacherId}` : '/stats/teacher/today';

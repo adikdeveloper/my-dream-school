@@ -1,0 +1,698 @@
+/* ============================================================
+   O'qituvchi — oylik hisobot topshirish (Excel uslubi)
+   ============================================================ */
+.teacher-reports .rs-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.teacher-reports .rs-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.teacher-reports .rs-head .section-title {
+  margin: 0 0 4px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.teacher-reports .rs-head-sub {
+  margin: 0;
+  color: #667085;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.teacher-reports .rs-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 99px;
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.teacher-reports .rs-badge-saved {
+  background: #e9f7f0;
+  color: #167a51;
+}
+
+.teacher-reports .rs-badge-dirty {
+  background: #fdf3df;
+  color: #a16a0f;
+}
+
+/* ---------- Guide ---------- */
+.teacher-reports .rs-guide {
+  padding: 9px 11px;
+  border: 1px solid #efe2c4;
+  border-radius: 9px;
+  background: #fdf9f0;
+  color: #5c4a1f;
+  font-size: 9.5px;
+  line-height: 1.55;
+}
+
+.teacher-reports .rs-guide strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #7a5814;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.teacher-reports .rs-guide ol {
+  margin: 0;
+  padding-left: 17px;
+}
+
+.teacher-reports .rs-guide li {
+  margin: 1px 0;
+}
+
+/* ---------- Toolbar ---------- */
+.teacher-reports .rs-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 11px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.teacher-reports .rs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 140px;
+  min-width: 120px;
+  max-width: 220px;
+}
+
+.teacher-reports .rs-field label {
+  color: #667085;
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.teacher-reports .rs-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.teacher-reports .rs-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: #344054;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.teacher-reports .rs-btn:hover:not(:disabled) {
+  border-color: #d9c08a;
+  background: #fffdf8;
+  color: #b98625;
+}
+
+.teacher-reports .rs-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.teacher-reports .rs-btn-primary {
+  border-color: #0b1f3a;
+  background: #0b1f3a;
+  color: #fff;
+}
+
+.teacher-reports .rs-btn-primary:hover:not(:disabled) {
+  border-color: #17325a;
+  background: #17325a;
+  color: #fff;
+}
+
+.teacher-reports .rs-btn-ghost {
+  background: #fff;
+}
+
+.teacher-reports .rs-btn-gold {
+  border-color: #d9a441;
+  background: #d9a441;
+  color: #0b1f3a;
+}
+
+.teacher-reports .rs-btn-gold:hover:not(:disabled) {
+  border-color: #c8942f;
+  background: #c8942f;
+  color: #0b1f3a;
+}
+
+/* ---------- Notices ---------- */
+.teacher-reports .rs-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.teacher-reports .rs-notice-success {
+  border: 1px solid #bfe6d4;
+  background: #e9f7f0;
+  color: #167a51;
+}
+
+.teacher-reports .rs-notice-error {
+  border: 1px solid #f3d2cf;
+  background: #fbecea;
+  color: #c5453b;
+}
+
+.teacher-reports .rs-notice-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  flex-shrink: 0;
+}
+
+.teacher-reports .rs-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 30px 16px;
+  border: 1px solid #eef0f3;
+  border-radius: 10px;
+  background: #fcfcfd;
+  color: #667085;
+  font-size: 10.5px;
+}
+
+/* ---------- Cards ---------- */
+.teacher-reports .rs-card {
+  padding: 13px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+}
+
+.teacher-reports .rs-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.teacher-reports .rs-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #0b1f3a;
+  font-size: 12.5px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.teacher-reports .rs-card-title > svg {
+  color: #b98625;
+}
+
+.teacher-reports .rs-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #0b1f3a;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.teacher-reports .rs-card-sub {
+  margin: 3px 0 0 25px;
+  color: #667085;
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.teacher-reports .rs-hint {
+  margin: 0 0 8px;
+  padding: 6px 9px;
+  border-left: 3px solid #d9a441;
+  border-radius: 0 6px 6px 0;
+  background: #f8f9fb;
+  color: #667085;
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+.teacher-reports .rs-empty {
+  padding: 16px;
+  border: 1px dashed #d0d5dd;
+  border-radius: 8px;
+  background: #fcfcfd;
+  color: #98a2b3;
+  font-size: 10px;
+  text-align: center;
+}
+
+/* ---------- Excel-like tables ---------- */
+.teacher-reports .rs-table-scroll {
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.teacher-reports .rs-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.teacher-reports .rs-lessons-table {
+  width: 100%;
+}
+
+.teacher-reports .rs-matrix {
+  width: max-content;
+  min-width: 100%;
+}
+
+.teacher-reports .rs-table th {
+  padding: 7px 9px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f8f9fb;
+  color: #667085;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.teacher-reports .rs-table td {
+  padding: 5px 9px;
+  border-bottom: 1px solid #f2f4f7;
+  background: #fff;
+  color: #344054;
+  font-size: 10px;
+  vertical-align: middle;
+}
+
+.teacher-reports .rs-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.teacher-reports .rs-table tbody tr:hover td {
+  background: #fbfcfd;
+}
+
+.teacher-reports .rs-matrix th,
+.teacher-reports .rs-matrix td {
+  border-right: 1px solid #f2f4f7;
+}
+
+.teacher-reports .rs-matrix th:last-child,
+.teacher-reports .rs-matrix td:last-child {
+  border-right: 0;
+}
+
+.teacher-reports .rs-col-num {
+  width: 38px;
+  min-width: 38px;
+  color: #98a2b3 !important;
+  font-size: 9px !important;
+  text-align: center !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.teacher-reports .rs-nowrap {
+  white-space: nowrap;
+}
+
+.teacher-reports .rs-col-topic {
+  min-width: 300px;
+}
+
+.teacher-reports .rs-sub-tag {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: #eaf1fd;
+  color: #2f6fdb;
+  font-size: 8px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.teacher-reports .rs-input {
+  width: 100%;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid #e0e4ea;
+  border-radius: 5px;
+  background: #fff;
+  color: #101828;
+  font-size: 10px;
+  outline: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
+}
+
+.teacher-reports .rs-input::placeholder {
+  color: #b9c0ca;
+}
+
+.teacher-reports .rs-input:focus {
+  border-color: #d9a441;
+  box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.16);
+}
+
+.teacher-reports .rs-topic-input {
+  height: 30px;
+  min-width: 280px;
+}
+
+/* ---------- Sticky student/result matrix ---------- */
+.teacher-reports .rs-sticky-col {
+  position: sticky;
+  z-index: 2;
+}
+
+.teacher-reports .rs-matrix .rs-col-num {
+  left: 0;
+  min-width: 38px;
+  width: 38px;
+  max-width: 38px;
+}
+
+.teacher-reports .rs-matrix .rs-sticky-name {
+  left: 38px;
+  min-width: 150px;
+  max-width: 200px;
+  box-shadow: 2px 0 0 #eef0f3;
+}
+
+.teacher-reports .rs-matrix thead .rs-sticky-col {
+  z-index: 3;
+  background: #f8f9fb;
+}
+
+.teacher-reports .rs-matrix tbody .rs-sticky-col {
+  background: #fff;
+}
+
+.teacher-reports .rs-matrix tbody tr:hover .rs-sticky-col {
+  background: #fbfcfd;
+}
+
+.teacher-reports .rs-student-name {
+  color: #101828;
+  font-size: 10px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.teacher-reports .rs-student-id {
+  margin-top: 1px;
+  color: #98a2b3;
+  font-size: 8px;
+}
+
+.teacher-reports .rs-lesson-th {
+  min-width: 82px;
+  text-align: center !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+.teacher-reports .rs-th-date {
+  display: block;
+  color: #344054;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.teacher-reports .rs-th-sub {
+  display: block;
+  max-width: 86px;
+  margin: 1px auto 0;
+  overflow: hidden;
+  color: #98a2b3;
+  font-size: 7.5px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teacher-reports .rs-result-cell {
+  min-width: 62px;
+  padding: 3px 3px !important;
+  text-align: center;
+}
+
+.teacher-reports .rs-score-input {
+  width: 56px;
+  height: 28px;
+  padding: 0 4px;
+  border-color: #eef0f3;
+  border-radius: 4px;
+  background: #fcfcfd;
+  font-weight: 600;
+  text-align: center;
+}
+
+.teacher-reports .rs-score-input:hover {
+  border-color: #d0d5dd;
+  background: #fff;
+}
+
+.teacher-reports .rs-col-avg {
+  min-width: 68px;
+  text-align: center !important;
+}
+
+.teacher-reports .rs-avg-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: #eaf1fd;
+  color: #2f6fdb;
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.teacher-reports .rs-avg-badge.empty {
+  background: #f2f4f7;
+  color: #98a2b3;
+}
+
+.teacher-reports .rs-col-monthly {
+  min-width: 130px;
+}
+
+.teacher-reports .rs-monthly-input {
+  height: 28px;
+}
+
+/* ---------- 3 summary sections ---------- */
+.teacher-reports .rs-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.teacher-reports .rs-summary-box {
+  padding: 10px;
+  border: 1px solid #e5e7eb;
+  border-top-width: 3px;
+  border-radius: 9px;
+  background: #fcfcfd;
+}
+
+.teacher-reports .rs-summary-green {
+  border-top-color: #1f9d68;
+}
+
+.teacher-reports .rs-summary-amber {
+  border-top-color: #d9a441;
+}
+
+.teacher-reports .rs-summary-blue {
+  border-top-color: #2f6fdb;
+}
+
+.teacher-reports .rs-summary-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.teacher-reports .rs-summary-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.teacher-reports .rs-summary-green .rs-summary-num {
+  background: #1f9d68;
+}
+
+.teacher-reports .rs-summary-amber .rs-summary-num {
+  background: #c98a18;
+}
+
+.teacher-reports .rs-summary-blue .rs-summary-num {
+  background: #2f6fdb;
+}
+
+.teacher-reports .rs-summary-title {
+  color: #0b1f3a;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.teacher-reports .rs-summary-desc {
+  margin-top: 1px;
+  color: #667085;
+  font-size: 8.5px;
+  line-height: 1.4;
+}
+
+.teacher-reports .rs-textarea {
+  width: 100%;
+  min-height: 108px;
+  padding: 8px 9px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: #101828;
+  font-family: inherit;
+  font-size: 10px;
+  line-height: 1.55;
+  outline: none;
+  resize: vertical;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.teacher-reports .rs-textarea::placeholder {
+  color: #b9c0ca;
+}
+
+.teacher-reports .rs-textarea:focus {
+  border-color: #d9a441;
+  box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.16);
+}
+
+.teacher-reports .rs-char-count {
+  margin-top: 3px;
+  color: #98a2b3;
+  font-size: 8px;
+  text-align: right;
+}
+
+.teacher-reports .rs-save-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #eef0f3;
+}
+
+.teacher-reports .rs-save-note {
+  color: #98a2b3;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .teacher-reports .rs-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .teacher-reports .rs-field {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    max-width: none;
+  }
+
+  .teacher-reports .rs-toolbar-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .teacher-reports .rs-toolbar-actions .rs-btn {
+    flex: 1;
+  }
+
+  .teacher-reports .rs-card {
+    padding: 11px 10px;
+  }
+
+  .teacher-reports .rs-card-sub {
+    margin-left: 0;
+  }
+
+  .teacher-reports .rs-save-note {
+    flex-basis: 100%;
+  }
+}

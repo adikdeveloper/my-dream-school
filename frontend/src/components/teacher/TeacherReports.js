@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import apiService from '../../services/apiService';
 import { formatUzShortDate } from '../../utils/uzDate';
 import TeacherUiIcon from './TeacherUiIcon';
+import TeacherReportSubmission from './TeacherReportSubmission';
 import './TeacherReports.css';
 
 const TeacherReports = () => {
@@ -172,35 +173,6 @@ const TeacherReports = () => {
     );
   }
 
-  // Sinf biriktirilmagan yoki ma'lumot yo'q
-  if (classStats.length === 0) {
-    return (
-      <div className="teacher-reports">
-        <div className="page-header">
-          <p className="page-eyebrow">Tahlil</p>
-          <h1 className="page-title">Hisobotlar</h1>
-          <p className="page-subtitle">Sinf va o'quvchilar bo'yicha batafsil statistika</p>
-        </div>
-        {error && (
-          <div className="error-banner">
-            <span className="error-icon-small"><TeacherUiIcon name="warning" size={17} /></span>
-            <span>{error}</span>
-            <button onClick={fetchClassStats} className="retry-btn-small">
-              Qayta urinish
-            </button>
-          </div>
-        )}
-        <div className="empty-state">
-          <h3>Hozircha hisobot ma'lumotlari yo'q</h3>
-          <p>
-            Sizga sinf va fan biriktirilgach hamda jurnalga baho/davomat kiritilgach,
-            bu yerda real statistika ko'rinadi.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="teacher-reports">
       <div className="page-header">
@@ -209,41 +181,43 @@ const TeacherReports = () => {
         <p className="page-subtitle">Sinf va o'quvchilar bo'yicha batafsil statistika</p>
       </div>
 
-      {/* Filters */}
-      <div className="filters-section">
-        <div className="filter-group">
-          <label htmlFor="class-filter">Sinf</label>
-          <select
-            id="class-filter"
-            value={selectedClass}
-            onChange={(e) => handleClassChange(e.target.value)}
-            className="filter-select"
-            aria-label="Sinfni tanlang"
-          >
-            {availableClasses.map(cls => (
-              <option key={cls.id} value={cls.id}>
-                {cls.name}
-              </option>
-            ))}
-          </select>
+      {/* Filters (Hisobot topshirish bo'limi o'zining sinf tanlagichiga ega) */}
+      {availableClasses.length > 0 && (
+        <div className="filters-section">
+          <div className="filter-group">
+            <label htmlFor="class-filter">Sinf</label>
+            <select
+              id="class-filter"
+              value={selectedClass}
+              onChange={(e) => handleClassChange(e.target.value)}
+              className="filter-select"
+              aria-label="Sinfni tanlang"
+            >
+              {availableClasses.map(cls => (
+                <option key={cls.id} value={cls.id}>
+                  {cls.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="filter-group">
+            <label htmlFor="subject-filter">Fan</label>
+            <select
+              id="subject-filter"
+              value={selectedSubject}
+              onChange={(e) => setSelectedSubject(e.target.value)}
+              className="filter-select"
+              aria-label="Fanni tanlang"
+            >
+              {availableSubjects.map(subj => (
+                <option key={subj.subjectId} value={subj.subjectId}>
+                  {subj.subjectName}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
-        <div className="filter-group">
-          <label htmlFor="subject-filter">Fan</label>
-          <select
-            id="subject-filter"
-            value={selectedSubject}
-            onChange={(e) => setSelectedSubject(e.target.value)}
-            className="filter-select"
-            aria-label="Fanni tanlang"
-          >
-            {availableSubjects.map(subj => (
-              <option key={subj.subjectId} value={subj.subjectId}>
-                {subj.subjectName}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+      )}
 
       {/* Loading indicator for data fetching */}
       {dataLoading && (
@@ -258,7 +232,7 @@ const TeacherReports = () => {
         <div className="error-banner">
           <span className="error-icon-small"><TeacherUiIcon name="warning" size={17} /></span>
           <span>{error}</span>
-          <button onClick={fetchDetailedStats} className="retry-btn-small">
+          <button onClick={classStats.length === 0 ? fetchClassStats : fetchDetailedStats} className="retry-btn-small">
             Qayta urinish
           </button>
         </div>
@@ -306,10 +280,35 @@ const TeacherReports = () => {
           <span className="tab-icon"><TeacherUiIcon name="assignment" size={17} /></span>
           Vazifalar
         </button>
+        <button
+          role="tab"
+          aria-selected={activeTab === 'submit'}
+          aria-controls="submit-panel"
+          className={`tab-button ${activeTab === 'submit' ? 'active' : ''}`}
+          onClick={() => setActiveTab('submit')}
+        >
+          <span className="tab-icon"><TeacherUiIcon name="edit" size={17} /></span>
+          Hisobot topshirish
+        </button>
       </div>
 
       {/* Tab Content */}
       <div className="tab-content">
+        {activeTab === 'submit' ? (
+          <div id="submit-panel" role="tabpanel">
+            <TeacherReportSubmission />
+          </div>
+        ) : classStats.length === 0 ? (
+          <div className="empty-state">
+            <h3>Hozircha hisobot ma'lumotlari yo'q</h3>
+            <p>
+              Sizga sinf va fan biriktirilgach hamda jurnalga baho/davomat kiritilgach,
+              bu yerda real statistika ko'rinadi. Oylik hisobot yuborish uchun
+              «Hisobot topshirish» bo'limidan foydalanishingiz mumkin.
+            </p>
+          </div>
+        ) : (
+        <>
         {activeTab === 'overview' && (
           <div id="overview-panel" role="tabpanel" className="overview-tab">
             <h2 className="section-title"><TeacherUiIcon name="report" /> Sinf ko'rsatkichlari</h2>
@@ -723,6 +722,8 @@ const TeacherReports = () => {
               </div>
             )}
           </div>
+        )}
+        </>
         )}
       </div>
 

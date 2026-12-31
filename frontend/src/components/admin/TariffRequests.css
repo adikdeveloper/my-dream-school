@@ -1,0 +1,817 @@
+/* TariffRequests.css — Direktor paneli: Pro tarif arizalari */
+.tariff-admin-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 2rem;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  animation: tariffAdminFade 0.35s ease-out;
+}
+
+@keyframes tariffAdminFade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.tariff-admin-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.tariff-admin-eyebrow {
+  margin: 0 0 5px;
+  color: #b98625;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.tariff-admin-title {
+  margin: 0;
+  color: #0b1f3a;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.tariff-admin-subtitle {
+  margin: 7px 0 0;
+  max-width: 720px;
+  color: #64748b;
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.tariff-admin-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 15px;
+  border: 1px solid #dbe2ec;
+  border-radius: 10px;
+  background: #fff;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.tariff-admin-refresh:hover:not(:disabled) {
+  border-color: #c3cedd;
+  background: #f8fafc;
+}
+
+.tariff-admin-refresh:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.tariff-admin-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 11px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  background: #fff;
+  font-size: 0.82rem;
+  font-weight: 550;
+  line-height: 1.45;
+}
+
+.tariff-admin-alert svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.tariff-admin-alert.is-error {
+  border-color: #f3c9c5;
+  background: #fdf5f4;
+  color: #b42318;
+}
+
+.tariff-admin-alert.is-success {
+  border-color: #cdeadd;
+  background: #f1faf5;
+  color: #167a51;
+}
+
+/* ---------- Statistika ---------- */
+.tariff-admin-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tariff-admin-stat {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px 16px;
+  border: 1px solid #e8edf4;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.tariff-admin-stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.tariff-admin-stat.is-pending .tariff-admin-stat-icon {
+  background: #fdf3df;
+  color: #c98a18;
+}
+
+.tariff-admin-stat.is-approved .tariff-admin-stat-icon {
+  background: #e9f7f0;
+  color: #1f9d68;
+}
+
+.tariff-admin-stat.is-rejected .tariff-admin-stat-icon {
+  background: #fbecea;
+  color: #c5453b;
+}
+
+.tariff-admin-stat.is-cash {
+  border-color: #f0d59b;
+  background: linear-gradient(135deg, #fffaf0, #fff5df);
+}
+
+.tariff-admin-stat.is-cash .tariff-admin-stat-icon {
+  background: #f8efdc;
+  color: #b98625;
+}
+
+.tariff-admin-stat > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tariff-admin-stat > div > span {
+  color: #64748b;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.tariff-admin-stat > div > strong {
+  margin-top: 1px;
+  color: #0b1f3a;
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.tariff-admin-stat > div > strong.is-text {
+  font-size: 1.05rem;
+  color: #8a5a0f;
+}
+
+/* ---------- Toolbar ---------- */
+.tariff-admin-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tariff-admin-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #e8edf4;
+  border-radius: 11px;
+  background: #fff;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.tariff-admin-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.76rem;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.tariff-admin-tab:hover {
+  background: #f8fafc;
+  color: #334155;
+}
+
+.tariff-admin-tab.is-active {
+  background: #0b1f3a;
+  color: #fff;
+}
+
+.tariff-admin-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: #eef2f7;
+  color: #475569;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.tariff-admin-tab.is-active .tariff-admin-tab-count {
+  background: rgba(217, 164, 65, 0.24);
+  color: #f1c775;
+}
+
+.tariff-admin-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 240px;
+  max-width: 340px;
+}
+
+.tariff-admin-search-icon {
+  position: absolute;
+  left: 11px;
+  display: inline-flex;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.tariff-admin-search input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px 0 34px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #1e293b;
+  font-size: 0.8rem;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.tariff-admin-search input:focus {
+  border-color: #d9a441;
+  box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.14);
+}
+
+/* ---------- Ro'yxat ---------- */
+.tariff-admin-loading,
+.tariff-admin-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 48px 20px;
+  border: 1px dashed #dbe2ec;
+  border-radius: 16px;
+  background: #fff;
+  color: #64748b;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.tariff-admin-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: 14px;
+  background: #f1f5f9;
+  color: #94a3b8;
+}
+
+.tariff-admin-empty strong {
+  color: #1e293b;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.tariff-admin-empty span:last-child {
+  font-size: 0.76rem;
+  color: #94a3b8;
+}
+
+.tariff-admin-spinner {
+  width: 26px;
+  height: 26px;
+  border: 2.5px solid #e2e8f0;
+  border-top-color: #d9a441;
+  border-radius: 50%;
+  animation: tariffAdminSpin 0.8s linear infinite;
+}
+
+@keyframes tariffAdminSpin {
+  to { transform: rotate(360deg); }
+}
+
+.tariff-admin-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tariff-admin-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 15px 18px;
+  border: 1px solid #e8edf4;
+  border-left: 3px solid #e2e8f0;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.tariff-admin-card.is-pending {
+  border-left-color: #d9a441;
+}
+
+.tariff-admin-card.is-approved {
+  border-left-color: #1f9d68;
+}
+
+.tariff-admin-card.is-rejected {
+  border-left-color: #c5453b;
+}
+
+.tariff-admin-card-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.tariff-admin-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #0b1f3a;
+  color: #f1c775;
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.tariff-admin-user {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.tariff-admin-user-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.tariff-admin-user-name strong {
+  color: #0b1f3a;
+  font-size: 0.92rem;
+  font-weight: 750;
+}
+
+.tariff-admin-plan {
+  display: inline-flex;
+  align-items: center;
+  height: 19px;
+  padding: 0 7px;
+  border-radius: 99px;
+  border: 1px solid #dbe4f5;
+  background: #f1f6ff;
+  color: #2f6fdb;
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.tariff-admin-plan.is-pro {
+  border-color: #e7c98a;
+  background: #fdf5e3;
+  color: #a16a0f;
+}
+
+.tariff-admin-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: #64748b;
+  font-size: 0.74rem;
+}
+
+.tariff-admin-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tariff-admin-meta svg {
+  color: #94a3b8;
+}
+
+.tariff-admin-note {
+  margin: 2px 0 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.tariff-admin-card-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.tariff-admin-request-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tariff-admin-status,
+.tariff-admin-requested,
+.tariff-admin-payment {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 23px;
+  padding: 0 8px;
+  border-radius: 99px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.tariff-admin-status.is-pending {
+  background: #fdf3df;
+  color: #a16a0f;
+}
+
+.tariff-admin-status.is-approved {
+  background: #e9f7f0;
+  color: #167a51;
+}
+
+.tariff-admin-status.is-rejected {
+  background: #fbecea;
+  color: #b42318;
+}
+
+.tariff-admin-requested {
+  background: #f4f7fb;
+  color: #475569;
+}
+
+.tariff-admin-payment {
+  border: 1px solid #f0d59b;
+  background: #fffaf0;
+  color: #8a5a0f;
+}
+
+.tariff-admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.tariff-admin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 35px;
+  padding: 0 12px;
+  border: 1px solid #dbe2ec;
+  border-radius: 9px;
+  background: #fff;
+  color: #334155;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.tariff-admin-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.tariff-admin-btn.is-secondary:hover:not(:disabled) {
+  border-color: #c3cedd;
+  background: #f8fafc;
+}
+
+.tariff-admin-btn.is-approve {
+  border-color: #1f9d68;
+  background: #1f9d68;
+  color: #fff;
+}
+
+.tariff-admin-btn.is-approve:hover:not(:disabled) {
+  border-color: #178257;
+  background: #178257;
+}
+
+.tariff-admin-btn.is-reject {
+  border-color: #f3c9c5;
+  background: #fff;
+  color: #b42318;
+}
+
+.tariff-admin-btn.is-reject:hover:not(:disabled) {
+  border-color: #e7a6a0;
+  background: #fdf5f4;
+}
+
+.tariff-admin-review-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  max-width: 280px;
+  color: #64748b;
+  font-size: 0.7rem;
+  text-align: right;
+}
+
+.tariff-admin-review-note {
+  color: #475569;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Modal ---------- */
+.tariff-admin-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(7, 22, 43, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.tariff-admin-modal {
+  width: min(460px, 100%);
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(7, 22, 43, 0.3);
+}
+
+.tariff-admin-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tariff-admin-modal-title {
+  margin: 0;
+  color: #0b1f3a;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.tariff-admin-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  color: #64748b;
+  cursor: pointer;
+}
+
+.tariff-admin-modal-close:hover:not(:disabled) {
+  background: #f8fafc;
+  color: #0b1f3a;
+}
+
+.tariff-admin-modal-desc {
+  margin: 10px 0 14px;
+  color: #64748b;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.tariff-admin-cash-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid #f0d59b;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #fffaf0, #fff5df);
+}
+
+.tariff-admin-cash-box > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #f8efdc;
+  color: #b98625;
+}
+
+.tariff-admin-cash-box > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.tariff-admin-cash-box small {
+  color: #98a2b3;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tariff-admin-cash-box strong {
+  color: #0b1f3a;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.tariff-admin-review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tariff-admin-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  position: relative;
+}
+
+.tariff-admin-field > span {
+  color: #334155;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.tariff-admin-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d5dce6;
+  border-radius: 9px;
+  background: #fff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  outline: none;
+  resize: vertical;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.tariff-admin-field textarea:focus {
+  border-color: #d9a441;
+  box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.16);
+}
+
+.tariff-admin-counter {
+  align-self: flex-end;
+  color: #94a3b8;
+  font-size: 0.64rem;
+}
+
+.tariff-admin-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.tariff-admin-modal-actions .tariff-admin-btn {
+  min-height: 38px;
+  padding: 0 15px;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .tariff-admin-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .tariff-admin-page {
+    padding: 1.15rem 1rem;
+  }
+
+  .tariff-admin-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .tariff-admin-card-side {
+    align-items: flex-start;
+  }
+
+  .tariff-admin-request-info {
+    justify-content: flex-start;
+  }
+
+  .tariff-admin-review-info {
+    align-items: flex-start;
+    max-width: none;
+    text-align: left;
+  }
+}
+
+@media (max-width: 560px) {
+  .tariff-admin-title {
+    font-size: 1.4rem;
+  }
+
+  .tariff-admin-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tariff-admin-search {
+    max-width: none;
+  }
+
+  .tariff-admin-actions {
+    width: 100%;
+  }
+
+  .tariff-admin-actions .tariff-admin-btn {
+    flex: 1;
+  }
+
+  .tariff-admin-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .tariff-admin-modal-actions .tariff-admin-btn {
+    width: 100%;
+  }
+}

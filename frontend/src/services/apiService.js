@@ -62,9 +62,35 @@ const apiService = {
     return response.data;
   },
 
-  // Joriy foydalanuvchining tarif rejasini o'zgartirish (free / pro)
+  // Joriy foydalanuvchining tarifini Free ga tushirish
   updateMyPlan: async (plan) => {
     const response = await api.put('/auth/plan', { plan });
+    return response.data;
+  },
+
+  // Tarif arizalari (Pro tarif — naqd to'lov orqali, direktor tasdiqlaydi)
+  getMyTariffRequests: async () => {
+    const response = await api.get('/tariff-requests/me');
+    return response.data;
+  },
+
+  createTariffRequest: async (data) => {
+    const response = await api.post('/tariff-requests', data);
+    return response.data;
+  },
+
+  cancelTariffRequest: async (id) => {
+    const response = await api.delete(`/tariff-requests/${id}`);
+    return response.data;
+  },
+
+  getTariffRequests: async (params = {}) => {
+    const response = await api.get('/tariff-requests', { params });
+    return response.data;
+  },
+
+  reviewTariffRequest: async (id, data) => {
+    const response = await api.patch(`/tariff-requests/${id}`, data);
     return response.data;
   },
 

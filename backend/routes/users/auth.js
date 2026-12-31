@@ -382,13 +382,18 @@ router.get('/me', auth, async (req, res) => {
 });
 
 // @route   PUT /api/auth/plan
-// @desc    Joriy foydalanuvchi tarif rejasini o'zgartirish (free / pro)
+// @desc    Joriy foydalanuvchining tarifini Free ga tushirish (Pro faqat ariza va direktor tasdig'i bilan)
 // @access  Private
 router.put('/plan', auth, async (req, res) => {
   try {
     const plan = String(req.body?.plan || '').trim().toLowerCase();
-    if (!['free', 'pro'].includes(plan)) {
-      return res.status(400).json({ message: "Tarif noto'g'ri. Faqat free yoki pro bo'lishi mumkin" });
+    if (plan === 'pro') {
+      return res.status(400).json({
+        message: "Pro tarifga o'tish uchun ariza qoldiring. To'lov naqd pul orqali amalga oshiriladi va direktor tasdiqlaydi"
+      });
+    }
+    if (plan !== 'free') {
+      return res.status(400).json({ message: "Tarif noto'g'ri. Faqat free bo'lishi mumkin" });
     }
 
     const updated = await User.findByIdAndUpdate(

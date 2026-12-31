@@ -33,6 +33,7 @@ import Substitutions from '../../components/common/Substitutions';
 import NotificationInbox from '../../components/common/NotificationInbox';
 import DirectorPermissions from '../../components/admin/DirectorPermissions';
 import InventoryManagement from '../../components/admin/InventoryManagement';
+import TariffRequests from '../../components/admin/TariffRequests';
 import NotificationBell from '../../components/common/NotificationBell';
 import './DirectorDashboard.css';
 import './DirectorProfile.css';
@@ -129,7 +130,8 @@ const DirectorIcon = ({ name = 'grid', size = 20 }) => {
     leads: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /><path d="m19 5 3-3M18 6l4-4" /></>,
     parents: <><circle cx="8" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" /><path d="M2 20a6 6 0 0 1 12 0M13 20a5 5 0 0 1 9 0" /></>,
     broadcast: <><path d="m3 11 15-6v14L3 13ZM8 14l2 7h3l-1-8M18 9a4 4 0 0 1 0 6" /></>,
-    reminders: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l3 2M9 2h6M12 2v3" /></>
+    reminders: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l3 2M9 2h6M12 2v3" /></>,
+    star: <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" />
   };
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -166,6 +168,7 @@ const menuIconName = (item = {}) => {
     '/director/inventory': 'inventory',
     '/director/management/branches': 'branches',
     '/director/management/applications': 'applications',
+    '/director/tariff-requests': 'star',
     '/director/payments': 'studentPayments',
     '/director/finance/salaries': 'salaries',
     '/director/finance/other': 'transactions',
@@ -200,7 +203,8 @@ const DirectorDashboard = ({ basePath = '/director' }) => {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [notificationCounts, setNotificationCounts] = useState({
-    pendingUsers: 0
+    pendingUsers: 0,
+    pendingTariffRequests: 0
   });
 
   // Schedule expiry warnings
@@ -377,6 +381,13 @@ const DirectorDashboard = ({ basePath = '/director' }) => {
       label: 'AI Yordamchi',
       icon: <AiMenuIcon />,
       badge: null,
+      section: null
+    },
+    {
+      path: basePath + '/tariff-requests',
+      label: 'Tarif arizalari',
+      iconKey: 'star',
+      badge: notificationCounts.pendingTariffRequests,
       section: null
     },
     {
@@ -852,6 +863,7 @@ const DirectorDashboard = ({ basePath = '/director' }) => {
             <Route path="/financial" element={<FinancialOverview />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/ai" element={<AIAssistant />} />
+            <Route path="/tariff-requests" element={<TariffRequests />} />
             <Route path="/chat" element={<ChatPage />} />
             <Route path="/inbox" element={<NotificationInbox />} />
             <Route path="/substitutions" element={<Substitutions accent="#1e3a8a" />} />

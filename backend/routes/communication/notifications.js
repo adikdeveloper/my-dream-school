@@ -6,6 +6,7 @@ const Announcement = require('../../models/communication/Announcement');
 const Grade = require('../../models/academic/Grade');
 const Attendance = require('../../models/academic/Attendance');
 const User = require('../../models/users/User');
+const TariffRequest = require('../../models/users/TariffRequest');
 const Class = require('../../models/academic/Class');
 const PushNotification = require('../../models/communication/PushNotification');
 const { authorize } = require('../../middleware/auth');
@@ -463,10 +464,14 @@ router.get('/admin/counts', auth, async (req, res) => {
       createdAt: { $gt: lastViewedUsers }
     });
 
+    // Pro tarif uchun kutilayotgan arizalar
+    const pendingTariffRequestsCount = await TariffRequest.countDocuments({ status: 'pending' });
+
     res.json({
       newAnnouncements: newAnnouncementsCount,
       pendingUsers: pendingUsersCount,
-      total: newAnnouncementsCount + pendingUsersCount
+      pendingTariffRequests: pendingTariffRequestsCount,
+      total: newAnnouncementsCount + pendingUsersCount + pendingTariffRequestsCount
     });
   } catch (error) {
     res.status(500).json({ message: 'Server error' });

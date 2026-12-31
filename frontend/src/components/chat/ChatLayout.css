@@ -483,6 +483,10 @@
 }
 
 .chat-msg-sender {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
   margin-bottom: 3px;
   color: #b98625;
   font-size: 9px;
@@ -1290,4 +1294,127 @@
   .chat-delete-modal {
     padding: 15px;
   }
+}
+
+/* ==================== TARIF / PRO STATUS ==================== */
+.chat-plan-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 9px 12px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--chat-line);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.chat-plan-strip.is-pro {
+  border-color: #e7c98a;
+  background: linear-gradient(135deg, #fffaf0, #fff4dc);
+  box-shadow: 0 1px 3px rgba(185, 134, 37, 0.12);
+}
+
+.chat-plan-strip-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: #eef2f7;
+  color: #667085;
+}
+
+.chat-plan-strip.is-pro .chat-plan-strip-icon {
+  background: #f8efdc;
+  color: #b98625;
+}
+
+.chat-plan-strip-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-plan-strip-info span {
+  color: var(--chat-muted-2);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.chat-plan-strip-info strong {
+  margin-top: 1px;
+  color: var(--chat-text);
+  font-size: 10px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-plan-strip.is-pro .chat-plan-strip-info strong {
+  color: #8a5a0f;
+}
+
+.chat-plan-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 19px;
+  padding: 0 7px;
+  flex-shrink: 0;
+  border-radius: 99px;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.chat-plan-badge.is-pro {
+  border: 1px solid #dcb35a;
+  background: linear-gradient(135deg, #f9e8bf, #e5bd64);
+  color: #5c3d06;
+  box-shadow: 0 1px 2px rgba(185, 134, 37, 0.22);
+}
+
+.chat-plan-badge.is-free {
+  border: 1px solid #dbe2ec;
+  background: #eef2f7;
+  color: #5b6b82;
+}
+
+.chat-plan-badge.is-compact {
+  gap: 2px;
+  height: 16px;
+  padding: 0 5px;
+  font-size: 7px;
+}
+
+.chat-room-name-row,
+.chat-contact-name-row,
+.chat-conv-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.chat-room-name-row .chat-room-name,
+.chat-contact-name-row .chat-contact-name,
+.chat-conv-name-row .chat-conv-name {
+  min-width: 0;
+}
+
+.chat-room-name-row .chat-room-name,
+.chat-contact-name-row .chat-contact-name {
+  flex: 0 1 auto;
+}
+
+.chat-conv-name-row .chat-conv-name {
+  flex: 0 1 auto;
 }

@@ -101,6 +101,7 @@ const connectDB = async () => {
 app.use('/api/auth', require('./routes/users/auth'));
 app.use('/api/users', require('./routes/users/users'));
 app.use('/api/classes', require('./routes/users/classes'));
+app.use('/api/tariff-requests', require('./routes/users/tariffRequests'));
 
 // Routes - Academic
 app.use('/api/subjects', require('./routes/academic/subjects'));

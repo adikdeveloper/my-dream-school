@@ -68,6 +68,19 @@ const getInitials = (firstName = '', lastName = '') => {
   return `${firstName?.[0] || ''}${lastName?.[0] || ''}`.toUpperCase() || '?';
 };
 
+const PlanBadge = ({ plan, compact = false, label }) => {
+  const isPro = plan === 'pro';
+  return (
+    <span
+      className={`chat-plan-badge ${isPro ? 'is-pro' : 'is-free'} ${compact ? 'is-compact' : ''}`}
+      title={isPro ? 'Pro tarif' : 'Free tarif'}
+    >
+      {isPro ? <TeacherUiIcon name="sparkle" size={compact ? 10 : 12} /> : <TeacherUiIcon name="star" size={compact ? 10 : 12} />}
+      {label || (isPro ? 'PRO' : 'FREE')}
+    </span>
+  );
+};
+
 const ROOM_ICONS = {
   class: 'book',
   teachers_group: 'users',
@@ -100,6 +113,10 @@ const RoomAvatar = ({ room, displayName, displayAvatar, size }) => {
 
 const RoomItem = ({ room, active, onClick, currentUserId }) => {
   const lastMsg = room.lastMessage || {};
+  const otherParticipant = room.type === 'private'
+    ? (room.participants || []).find((p) => String(p._id) !== String(currentUserId))
+    : null;
+  const privatePlan = room.displayPlan || otherParticipant?.plan || 'free';
   const previewText = lastMsg.text
     ? (lastMsg.sender && String(lastMsg.sender) === String(currentUserId) ? 'Siz: ' : (lastMsg.senderName ? `${lastMsg.senderName.split(' ')[0]}: ` : '')) + lastMsg.text
     : ROOM_TYPE_LABEL[room.type] || '';
@@ -107,7 +124,10 @@ const RoomItem = ({ room, active, onClick, currentUserId }) => {
     <div className={`chat-room-item ${active ? 'active' : ''}`} onClick={onClick}>
       <RoomAvatar room={room} displayName={room.displayName} displayAvatar={room.displayAvatar} />
       <div className="chat-room-info">
-        <div className="chat-room-name">{room.displayName || room.name}</div>
+        <div className="chat-room-name-row">
+          <span className="chat-room-name">{room.displayName || room.name}</span>
+          {room.type === 'private' && privatePlan === 'pro' && <PlanBadge plan="pro" compact />}
+        </div>
         <div className="chat-room-preview">{previewText || 'Hali xabarlar yo\'q'}</div>
       </div>
       <div className="chat-room-meta">
@@ -173,7 +193,10 @@ const NewChatModal = ({ onClose, onPick }) => {
                 {getInitials(c.firstName, c.lastName)}
               </div>
               <div className="chat-contact-info">
-                <div className="chat-contact-name">{c.firstName} {c.lastName}</div>
+                <div className="chat-contact-name-row">
+                  <span className="chat-contact-name">{c.firstName} {c.lastName}</span>
+                  {c.plan === 'pro' && <PlanBadge plan="pro" compact />}
+                </div>
                 <div className="chat-contact-role">
                   {c.classId?.name ? `${c.classId.name} sinfi` : ''}
                 </div>
@@ -271,7 +294,10 @@ const MessageBubble = ({ message, prevMessage, currentUserId, onReply, onEdit, o
       )}
       <div className={`chat-msg-bubble ${isSticker ? 'is-sticker' : ''}`}>
         {showSender && !isSticker && (
-          <div className="chat-msg-sender">{sender.firstName} {sender.lastName}</div>
+          <div className="chat-msg-sender">
+            <span>{sender.firstName} {sender.lastName}</span>
+            {sender.plan === 'pro' && <PlanBadge plan="pro" compact />}
+          </div>
         )}
         {message.replyTo && (
           <div className="chat-msg-reply">
@@ -630,6 +656,14 @@ const ChatPage = () => {
     return groups;
   }, [messages]);
 
+  const currentPlan = user?.plan === 'pro' ? 'pro' : 'free';
+  const activePrivateOther = activeRoom?.type === 'private'
+    ? (activeRoom.participants || []).find((p) => String(p._id) !== String(user?._id))
+    : null;
+  const activePrivatePlan = activeRoom?.type === 'private'
+    ? (activeRoom.displayPlan || activePrivateOther?.plan || 'free')
+    : null;
+
   return (
     <div className="chat-page">
       <aside className={`chat-sidebar ${mobileOpenRoom ? 'mobile-hidden' : ''}`}>
@@ -638,6 +672,16 @@ const ChatPage = () => {
           <button className="chat-new-btn" onClick={() => setShowNewChat(true)} title="Yangi suhbat" aria-label="Yangi suhbat">
             <TeacherUiIcon name="plus" size={17} />
           </button>
+        </div>
+        <div className={`chat-plan-strip ${currentPlan === 'pro' ? 'is-pro' : 'is-free'}`}>
+          <span className="chat-plan-strip-icon">
+            <TeacherUiIcon name={currentPlan === 'pro' ? 'sparkle' : 'star'} size={15} />
+          </span>
+          <div className="chat-plan-strip-info">
+            <span>Sizning tarifingiz</span>
+            <strong>{currentPlan === 'pro' ? 'Pro — AI imkoniyatlar faol' : 'Free — asosiy imkoniyatlar'}</strong>
+          </div>
+          <PlanBadge plan={currentPlan} />
         </div>
         <div className="chat-search">
           <span className="chat-search-icon"><TeacherUiIcon name="search" size={15} /></span>
@@ -684,10 +728,13 @@ const ChatPage = () => {
               </button>
               <RoomAvatar room={activeRoom} displayName={activeRoom.displayName} displayAvatar={activeRoom.displayAvatar} />
               <div className="chat-conv-header-info">
-                <h3 className="chat-conv-name">{activeRoom.displayName || activeRoom.name}</h3>
+                <div className="chat-conv-name-row">
+                  <h3 className="chat-conv-name">{activeRoom.displayName || activeRoom.name}</h3>
+                  {activeRoom.type === 'private' && activePrivatePlan === 'pro' && <PlanBadge plan="pro" />}
+                </div>
                 <p className="chat-conv-sub">
                   {activeRoom.type === 'private'
-                    ? 'Shaxsiy chat'
+                    ? `Shaxsiy chat${activePrivatePlan === 'pro' ? ' • Pro foydalanuvchi' : ''}`
                     : `${activeRoom.participants?.length || 0} a'zo • ${ROOM_TYPE_LABEL[activeRoom.type] || ''}`}
                 </p>
               </div>

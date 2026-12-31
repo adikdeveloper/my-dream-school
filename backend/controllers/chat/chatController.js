@@ -15,7 +15,7 @@ const {
   updateLastMessage
 } = require('./chatHelpers');
 
-const safePopulateUser = 'firstName lastName role profileImage';
+const safePopulateUser = 'firstName lastName role profileImage plan';
 
 // GET /api/chat/rooms — barcha foydalanuvchining xonalari
 exports.listRooms = async (req, res) => {
@@ -54,17 +54,20 @@ exports.listRooms = async (req, res) => {
     const result = rooms.map((r) => {
       let displayName = r.name;
       let displayAvatar = r.avatar;
+      let displayPlan = null;
       if (r.type === 'private') {
         const other = (r.participants || []).find((p) => String(p._id) !== String(userId));
         if (other) {
           displayName = `${other.firstName || ''} ${other.lastName || ''}`.trim();
           displayAvatar = other.profileImage || null;
+          displayPlan = other.plan === 'pro' ? 'pro' : 'free';
         }
       }
       return {
         ...r,
         displayName,
         displayAvatar,
+        displayPlan,
         unreadCount: unreadMap[String(r._id)] || 0
       };
     });

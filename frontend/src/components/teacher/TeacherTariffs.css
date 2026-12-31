@@ -326,6 +326,328 @@
   color: #2f6fdb;
 }
 
+/* ---------- Pro ariza banneri ---------- */
+.tariff-request-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.tariff-request-banner.is-pending {
+  border-color: #f0d59b;
+  background: #fffaf0;
+}
+
+.tariff-request-banner.is-rejected {
+  border-color: #f3c9c5;
+  background: #fdf5f4;
+}
+
+.tariff-request-banner-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: #f8efdc;
+  color: #a16a0f;
+}
+
+.tariff-request-banner.is-rejected .tariff-request-banner-icon {
+  background: #fbecea;
+  color: #c5453b;
+}
+
+.tariff-request-banner-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.tariff-request-banner-body strong {
+  color: #0b1f3a;
+  font-size: 11.5px;
+  font-weight: 750;
+}
+
+.tariff-request-banner-body span {
+  color: #667085;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.tariff-request-cancel {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 11px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #475467;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.tariff-request-cancel:hover:not(:disabled) {
+  border-color: #d0d5dd;
+  background: #f9fafb;
+}
+
+.tariff-request-cancel:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
+/* ---------- Naqd to'lov eslatmasi ---------- */
+.tariff-cash-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid #f0d59b;
+  border-radius: 9px;
+  background: #fffaf0;
+  color: #8a5a0f;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.tariff-cash-note svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.tariff-btn-ghost {
+  border-color: #d0d5dd;
+  background: #fff;
+  color: #344054;
+}
+
+.tariff-btn-ghost:hover:not(:disabled) {
+  background: #f9fafb;
+}
+
+/* ---------- Ariza modal ---------- */
+.tariff-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(7, 22, 43, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.tariff-modal {
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  padding: 20px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 60px rgba(7, 22, 43, 0.3);
+}
+
+.tariff-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tariff-modal-title {
+  margin: 0;
+  color: #0b1f3a;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.tariff-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #667085;
+  cursor: pointer;
+}
+
+.tariff-modal-close:hover:not(:disabled) {
+  background: #f8f9fb;
+  color: #0b1f3a;
+}
+
+.tariff-modal-close:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tariff-modal-desc {
+  margin: 10px 0 14px;
+  color: #667085;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.tariff-payment-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #f0d59b;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #fffaf0, #fff5df);
+}
+
+.tariff-payment-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: #f8efdc;
+  color: #b98625;
+}
+
+.tariff-payment-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.tariff-payment-info span {
+  color: #98a2b3;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tariff-payment-info strong {
+  color: #0b1f3a;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.tariff-payment-tag {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #0b1f3a;
+  color: #f1c775;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.tariff-request-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.tariff-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  position: relative;
+}
+
+.tariff-field > span {
+  color: #344054;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.tariff-field input,
+.tariff-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 9px;
+  background: #fff;
+  color: #14213d;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  outline: none;
+  resize: vertical;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.tariff-field input:focus,
+.tariff-field textarea:focus {
+  border-color: #d9a441;
+  box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.16);
+}
+
+.tariff-field input:disabled,
+.tariff-field textarea:disabled {
+  background: #f8f9fb;
+  color: #667085;
+}
+
+.tariff-field small {
+  align-self: flex-end;
+  color: #98a2b3;
+  font-size: 9px;
+}
+
+.tariff-form-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #f3c9c5;
+  border-radius: 9px;
+  background: #fdf5f4;
+  color: #b42318;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.tariff-form-error svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.tariff-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.tariff-modal-actions .tariff-btn {
+  min-height: 38px;
+}
+
 @media (max-width: 900px) {
   .tariffs-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -342,6 +664,32 @@
   }
 
   .tariffs-current {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .tariff-request-banner {
+    flex-wrap: wrap;
+  }
+
+  .tariff-request-banner-body {
+    flex: 1 1 calc(100% - 48px);
+  }
+
+  .tariff-request-cancel {
+    width: 100%;
+  }
+
+  .tariff-modal {
+    padding: 16px;
+  }
+
+  .tariff-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .tariff-modal-actions .tariff-btn {
     width: 100%;
   }
 }

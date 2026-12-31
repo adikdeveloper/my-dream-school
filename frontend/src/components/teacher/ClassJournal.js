@@ -49,6 +49,10 @@ const formatDateLabel = (dateStr) => {
   return `${match[3]}.${match[2]}.${match[1]}`;
 };
 
+// Davomat belgisini bosib turish vaqti — izoh oynasi ochiladi
+const LONG_PRESS_MS = 600;
+const LONG_PRESS_MOVE_TOLERANCE = 12;
+
 const ClassJournal = () => {
   const { user } = useAuth();
   const [classes, setClasses] = useState([]);
@@ -102,7 +106,8 @@ const ClassJournal = () => {
   const [saving, setSaving] = useState(false);
   // Izoh oynasi: davomat izohi yoki baho izohi
   const [noteModal, setNoteModal] = useState(null);
-  const longPressRef = useRef({ timer: null, fired: false, key: '' });
+  const [pressingAttKey, setPressingAttKey] = useState('');
+  const longPressRef = useRef({ timer: null, fired: false, key: '', startX: 0, startY: 0 });
 
   const months = [
     'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
@@ -496,22 +501,42 @@ const ClassJournal = () => {
     setNoteModal({ type: 'grade', studentId, dateStr, value: current });
   };
 
-  // Davomat tugmasini 2 soniya bosib turish — izoh oynasi
+  // Davomat belgisini bosib turish — izoh oynasi; oddiy bosish — holatni almashtirish
   const handleAttendancePointerDown = (event, studentId, dateStr) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     const key = `${studentId}|${dateStr}`;
     clearLongPressTimer();
     longPressRef.current.key = key;
     longPressRef.current.fired = false;
+    longPressRef.current.startX = event.clientX || 0;
+    longPressRef.current.startY = event.clientY || 0;
+    setPressingAttKey(key);
+    try {
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+    } catch (e) {
+      // Pointer capture qo'llab-quvvatlanmasa ham davom etamiz
+    }
     longPressRef.current.timer = setTimeout(() => {
       longPressRef.current.timer = null;
       longPressRef.current.fired = true;
       openAttendanceNote(studentId, dateStr);
-    }, 2000);
+    }, LONG_PRESS_MS);
+  };
+
+  const handleAttendancePointerMove = (event) => {
+    const ref = longPressRef.current;
+    if (!ref.timer) return;
+    const dx = Math.abs((event.clientX || 0) - ref.startX);
+    const dy = Math.abs((event.clientY || 0) - ref.startY);
+    if (dx > LONG_PRESS_MOVE_TOLERANCE || dy > LONG_PRESS_MOVE_TOLERANCE) {
+      clearLongPressTimer();
+      setPressingAttKey('');
+    }
   };
 
   const handleAttendancePointerEnd = () => {
     clearLongPressTimer();
+    setPressingAttKey('');
   };
 
   const handleAttendanceClick = (studentId, dateStr) => {
@@ -1083,15 +1108,16 @@ const ClassJournal = () => {
                         </div>
                         <button
                           type="button"
-                          className={`${styles.dailyAttBtn} ${attStatus === 'absent' ? styles.dailyAttAbsent : attStatus === 'excused' ? styles.dailyAttExcused : styles.dailyAttPresent} ${attNote ? styles.attBtnHasNote : ''}`}
+                          className={`${styles.dailyAttBtn} ${attStatus === 'absent' ? styles.dailyAttAbsent : attStatus === 'excused' ? styles.dailyAttExcused : styles.dailyAttPresent} ${attNote ? styles.attBtnHasNote : ''} ${pressingAttKey === `${student._id}|${dateStr}` ? styles.attBtnPressing : ''}`}
                           onPointerDown={(e) => handleAttendancePointerDown(e, student._id, dateStr)}
+                          onPointerMove={handleAttendancePointerMove}
                           onPointerUp={handleAttendancePointerEnd}
                           onPointerLeave={handleAttendancePointerEnd}
                           onPointerCancel={handleAttendancePointerEnd}
                           onContextMenu={(e) => e.preventDefault()}
                           onClick={() => handleAttendanceClick(student._id, dateStr)}
                           disabled={beforeRegistration}
-                          title={beforeRegistration ? "O'quvchi bu sanada hali maktabga kelmagan" : `${getAttendanceLabel(attStatus)}${attNote ? ` · Izoh: ${attNote}` : ''} · 2 sekund bosib tursangiz izoh yoziladi`}
+                          title={beforeRegistration ? "O'quvchi bu sanada hali maktabga kelmagan" : `${getAttendanceLabel(attStatus)}${attNote ? ` · Izoh: ${attNote}` : ''} · Izoh yozish uchun bosib turing`}
                         >
                           {getAttendanceIcon(attStatus)} {getAttendanceLabel(attStatus)}
                         </button>
@@ -1199,15 +1225,16 @@ const ClassJournal = () => {
                                   />
                                   <button
                                     type="button"
-                                    className={`${styles.btnAttendance} ${attStatus === 'absent' ? styles.btnAttendanceAbsent : attStatus === 'excused' ? styles.btnAttendanceExcused : styles.btnAttendancePresent} ${attNote ? styles.btnAttendanceHasNote : ''}`}
+                                    className={`${styles.btnAttendance} ${attStatus === 'absent' ? styles.btnAttendanceAbsent : attStatus === 'excused' ? styles.btnAttendanceExcused : styles.btnAttendancePresent} ${attNote ? styles.btnAttendanceHasNote : ''} ${pressingAttKey === `${student._id}|${dateStr}` ? styles.attBtnPressing : ''}`}
                                     onPointerDown={(e) => handleAttendancePointerDown(e, student._id, dateStr)}
+                                    onPointerMove={handleAttendancePointerMove}
                                     onPointerUp={handleAttendancePointerEnd}
                                     onPointerLeave={handleAttendancePointerEnd}
                                     onPointerCancel={handleAttendancePointerEnd}
                                     onContextMenu={(e) => e.preventDefault()}
                                     onClick={() => handleAttendanceClick(student._id, dateStr)}
                                     disabled={beforeRegistration}
-                                    title={beforeRegistration ? "O'quvchi bu sanada hali maktabga kelmagan" : `${getAttendanceLabel(attStatus)}${attNote ? ` · Izoh: ${attNote}` : ''} · 2 sekund bosib tursangiz izoh yoziladi`}
+                                    title={beforeRegistration ? "O'quvchi bu sanada hali maktabga kelmagan" : `${getAttendanceLabel(attStatus)}${attNote ? ` · Izoh: ${attNote}` : ''} · Izoh yozish uchun bosib turing`}
                                   >
                                     {getAttendanceIcon(attStatus)}
                                   </button>
@@ -1267,7 +1294,7 @@ const ClassJournal = () => {
             </div>
             <div className={styles.legendNote}>
               <span className={styles.noteIcon}><JournalIcon name="info" size={17} /></span>
-              <span className={styles.noteText}>Yashil katak — baho qo'yilgan. Sariq katak — hali baho qo'yilmagan. Kelmagan yoki sababli bo'lsa baho katagi bloklanadi. Davomat tugmasini 2 soniya bosib turib izoh yozish mumkin; baho yonidagi belgi orqali baho izohi qo'shiladi.</span>
+              <span className={styles.noteText}>Yashil katak — baho qo'yilgan. Sariq katak — hali baho qo'yilmagan. Kelmagan yoki sababli bo'lsa baho katagi bloklanadi. Keldi/kelmadi/sababli belgisini bosib turib davomat izohini yozish mumkin; baho yonidagi belgi orqali baho izohi qo'shiladi.</span>
             </div>
           </div>
         </>

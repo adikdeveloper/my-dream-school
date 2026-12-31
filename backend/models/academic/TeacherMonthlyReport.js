@@ -47,6 +47,15 @@ const reportLessonSchema = new mongoose.Schema({
   }
 }, { _id: false });
 
+const reportStudentSummarySchema = new mongoose.Schema({
+  // 1. O'zlashtirgani — o'zlashtirgan mavzular va yutuqlar
+  learned: { type: String, default: '', maxlength: 1000 },
+  // 2. Qiynalayotgani — qiyinchilik tug'dirayotgan joylar
+  struggling: { type: String, default: '', maxlength: 1000 },
+  // 3. Tuzatilayotgani — ustida ishlanayotgan kamchiliklar
+  correcting: { type: String, default: '', maxlength: 1000 }
+}, { _id: false });
+
 const reportStudentSchema = new mongoose.Schema({
   student: {
     type: mongoose.Schema.Types.ObjectId,
@@ -80,6 +89,10 @@ const reportStudentSchema = new mongoose.Schema({
     type: String,
     default: '',
     maxlength: 100
+  },
+  summary: {
+    type: reportStudentSummarySchema,
+    default: () => ({})
   }
 }, { _id: false });
 
@@ -114,12 +127,11 @@ const teacherMonthlyReportSchema = new mongoose.Schema({
   },
   lessons: [reportLessonSchema],
   students: [reportStudentSchema],
+  // Eski hisobotlar bilan moslik uchun saqlanadi (endi asosiy maydonlar
+  // har bir o'quvchi yozuvidagi `students[].summary` ichida)
   summary: {
-    // 1. O'rgandi — o'zlashtirgan mavzular
     learned: { type: String, default: '', maxlength: 4000 },
-    // 2. Qiynalyabdi — qiyinchilik tug'dirgan joylar
     struggling: { type: String, default: '', maxlength: 4000 },
-    // 3. To'g'rlanyabdi — ustida ishlanayotgan / tuzatilayotgan yo'nalishlar
     correcting: { type: String, default: '', maxlength: 4000 }
   },
   status: {

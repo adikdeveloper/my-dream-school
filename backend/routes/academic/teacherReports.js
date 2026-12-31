@@ -353,6 +353,12 @@ async function buildReportData({ teacher, classDoc, classScope, year, month }) {
     return results;
   };
 
+  const buildStudentSummary = (savedStudent) => ({
+    learned: savedStudent?.summary?.learned || '',
+    struggling: savedStudent?.summary?.struggling || '',
+    correcting: savedStudent?.summary?.correcting || ''
+  });
+
   for (const student of roster) {
     const studentKey = String(student._id);
     rosterIds.add(studentKey);
@@ -363,7 +369,8 @@ async function buildReportData({ teacher, classDoc, classScope, year, month }) {
       lastName: student.lastName || '',
       studentId: student.studentId || '',
       results: buildResults(studentKey, savedStudent),
-      monthlyResult: savedStudent?.monthlyResult || ''
+      monthlyResult: savedStudent?.monthlyResult || '',
+      summary: buildStudentSummary(savedStudent)
     });
   }
 
@@ -377,7 +384,8 @@ async function buildReportData({ teacher, classDoc, classScope, year, month }) {
       lastName: old.lastName || '',
       studentId: old.studentId || '',
       results: buildResults(oldId, old),
-      monthlyResult: old.monthlyResult || ''
+      monthlyResult: old.monthlyResult || '',
+      summary: buildStudentSummary(old)
     });
   }
 
@@ -564,17 +572,27 @@ router.put('/report', auth, authorize('teacher'), async (req, res) => {
           });
         }
 
+        const rawSummary = raw.summary && typeof raw.summary === 'object' && !Array.isArray(raw.summary)
+          ? raw.summary
+          : {};
+
         cleanStudents.push({
           student: studentId,
           firstName: cleanLine(raw.firstName, 80),
           lastName: cleanLine(raw.lastName, 80),
           studentId: cleanLine(raw.studentId, 60),
           results,
-          monthlyResult: cleanText(raw.monthlyResult, 100)
+          monthlyResult: cleanText(raw.monthlyResult, 100),
+          summary: {
+            learned: cleanText(rawSummary.learned, 1000),
+            struggling: cleanText(rawSummary.struggling, 1000),
+            correcting: cleanText(rawSummary.correcting, 1000)
+          }
         });
       }
     }
 
+    // Eski umumiy xulosa maydoni (har bir o'quvchi xulosasi endi students[].summary da)
     const summary = body.summary && typeof body.summary === 'object' ? body.summary : {};
     const cleanSummary = {
       learned: cleanText(summary.learned, 4000),

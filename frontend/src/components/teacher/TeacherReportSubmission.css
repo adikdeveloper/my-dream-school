@@ -541,108 +541,72 @@
   height: 28px;
 }
 
-/* ---------- 3 summary sections ---------- */
-.teacher-reports .rs-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
+/* ---------- Har bir o'quvchi uchun 3 ta tahlil ustuni ---------- */
+.teacher-reports .rs-col-progress {
+  min-width: 190px;
+  vertical-align: top !important;
+  padding-top: 4px !important;
+  padding-bottom: 4px !important;
 }
 
-.teacher-reports .rs-summary-box {
-  padding: 10px;
-  border: 1px solid #e5e7eb;
-  border-top-width: 3px;
-  border-radius: 9px;
-  background: #fcfcfd;
-}
-
-.teacher-reports .rs-summary-green {
-  border-top-color: #1f9d68;
-}
-
-.teacher-reports .rs-summary-amber {
-  border-top-color: #d9a441;
-}
-
-.teacher-reports .rs-summary-blue {
-  border-top-color: #2f6fdb;
-}
-
-.teacher-reports .rs-summary-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 7px;
-}
-
-.teacher-reports .rs-summary-num {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  flex-shrink: 0;
+.teacher-reports .rs-col-progress .rs-progress-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
   border-radius: 50%;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 800;
+  vertical-align: middle;
 }
 
-.teacher-reports .rs-summary-green .rs-summary-num {
+.teacher-reports .rs-col-progress-green {
+  background: #f3fbf7 !important;
+}
+
+.teacher-reports .rs-col-progress-green .rs-progress-dot {
   background: #1f9d68;
 }
 
-.teacher-reports .rs-summary-amber .rs-summary-num {
-  background: #c98a18;
+.teacher-reports .rs-col-progress-amber {
+  background: #fffbf2 !important;
 }
 
-.teacher-reports .rs-summary-blue .rs-summary-num {
+.teacher-reports .rs-col-progress-amber .rs-progress-dot {
+  background: #d9a441;
+}
+
+.teacher-reports .rs-col-progress-blue {
+  background: #f5f9ff !important;
+}
+
+.teacher-reports .rs-col-progress-blue .rs-progress-dot {
   background: #2f6fdb;
 }
 
-.teacher-reports .rs-summary-title {
-  color: #0b1f3a;
-  font-size: 11px;
-  font-weight: 750;
-}
-
-.teacher-reports .rs-summary-desc {
-  margin-top: 1px;
-  color: #667085;
-  font-size: 8.5px;
-  line-height: 1.4;
-}
-
-.teacher-reports .rs-textarea {
+.teacher-reports .rs-progress-input {
   width: 100%;
-  min-height: 108px;
-  padding: 8px 9px;
-  border: 1px solid #d0d5dd;
-  border-radius: 7px;
+  min-width: 170px;
+  min-height: 46px;
+  padding: 6px 7px;
+  border: 1px solid #e0e4ea;
+  border-radius: 5px;
   background: #fff;
   color: #101828;
   font-family: inherit;
   font-size: 10px;
-  line-height: 1.55;
+  line-height: 1.45;
   outline: none;
   resize: vertical;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
 }
 
-.teacher-reports .rs-textarea::placeholder {
+.teacher-reports .rs-progress-input::placeholder {
   color: #b9c0ca;
 }
 
-.teacher-reports .rs-textarea:focus {
+.teacher-reports .rs-progress-input:focus {
   border-color: #d9a441;
   box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.16);
-}
-
-.teacher-reports .rs-char-count {
-  margin-top: 3px;
-  color: #98a2b3;
-  font-size: 8px;
-  text-align: right;
+  background: #fff;
 }
 
 .teacher-reports .rs-save-row {
@@ -662,12 +626,6 @@
 }
 
 /* ---------- Responsive ---------- */
-@media (max-width: 900px) {
-  .teacher-reports .rs-summary-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 767px) {
   .teacher-reports .rs-field {
     flex: 1 1 calc(50% - 4px);

@@ -14,32 +14,44 @@ const WEEKDAYS_UZ = [
   'Payshanba', 'Juma', 'Shanba'
 ];
 
-const SUMMARY_FIELDS = [
+// Har bir o'quvchi uchun alohida to'ldiriladigan 3 ta yo'nalish
+const PROGRESS_FIELDS = [
   {
     key: 'learned',
     num: 1,
-    title: "O'rgandi",
+    title: "O'zlashtirgani",
     tone: 'green',
     description: "O'zlashtirgan mavzular va yutuqlar",
-    placeholder: "Masalan: o'tilgan mavzularni o'zlashtirdi, misollarni mustaqil yechadi..."
+    placeholder: "Masalan: o'tilgan mavzularni o'zlashtirdi, misollarni mustaqil yechadi...",
+    maxLength: 1000
   },
   {
     key: 'struggling',
     num: 2,
-    title: 'Qiynalyabdi',
+    title: 'Qiynalayotgani',
     tone: 'amber',
-    description: "Qiyinchilik tug'dirgan mavzular va joylar",
-    placeholder: "Masalan: yangi mavzuda hisoblashlarda qiynaladi, qo'shimcha mustahkamlash kerak..."
+    description: "Qiyinchilik tug'dirayotgan joylar",
+    placeholder: "Masalan: yangi mavzuda hisoblashlarda qiynalaydi, qo'shimcha mustahkamlash kerak...",
+    maxLength: 1000
   },
   {
     key: 'correcting',
     num: 3,
-    title: "To'g'rlanyabdi",
+    title: 'Tuzatilayotgani',
     tone: 'blue',
-    description: "Ustida ishlanayotgan / tuzatilayotgan yo'nalishlar",
-    placeholder: "Masalan: qo'shimcha topshiriqlar va mashqlar orqali kamchiliklar ustida ishlanmoqda..."
+    description: "Ustida ishlanayotgan kamchiliklar",
+    placeholder: "Masalan: qo'shimcha topshiriqlar va mashqlar orqali kamchiliklar ustida ishlanmoqda...",
+    maxLength: 1000
   }
 ];
+
+const EMPTY_PROGRESS = { learned: '', struggling: '', correcting: '' };
+
+const normalizeStudentProgress = (summary) => ({
+  learned: summary?.learned || '',
+  struggling: summary?.struggling || '',
+  correcting: summary?.correcting || ''
+});
 
 const pad2 = (value) => String(value).padStart(2, '0');
 
@@ -121,7 +133,6 @@ const TeacherReportSubmission = () => {
   const [report, setReport] = useState(null);
   const [lessons, setLessons] = useState([]);
   const [students, setStudents] = useState([]);
-  const [summary, setSummary] = useState({ learned: '', struggling: '', correcting: '' });
 
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -180,13 +191,9 @@ const TeacherReportSubmission = () => {
         setLessons(Array.isArray(data?.lessons) ? data.lessons : []);
         setStudents((Array.isArray(data?.students) ? data.students : []).map((student) => ({
           ...student,
-          results: student.results && typeof student.results === 'object' ? { ...student.results } : {}
+          results: student.results && typeof student.results === 'object' ? { ...student.results } : {},
+          summary: normalizeStudentProgress(student.summary)
         })));
-        setSummary({
-          learned: data?.summary?.learned || '',
-          struggling: data?.summary?.struggling || '',
-          correcting: data?.summary?.correcting || ''
-        });
         setSavedAt(data?.updatedAt || null);
         setDirty(false);
       })
@@ -260,8 +267,12 @@ const TeacherReportSubmission = () => {
     markDirty();
   };
 
-  const updateSummary = (field, value) => {
-    setSummary((prev) => ({ ...prev, [field]: value }));
+  const updateStudentProgress = (studentId, field, value) => {
+    setStudents((prev) => prev.map((student) => (
+      String(student.student) === String(studentId)
+        ? { ...student, summary: { ...EMPTY_PROGRESS, ...student.summary, [field]: value } }
+        : student
+    )));
     markDirty();
   };
 
@@ -299,13 +310,9 @@ const TeacherReportSubmission = () => {
       lastName: student.lastName || '',
       studentId: student.studentId || '',
       results: student.results || {},
-      monthlyResult: student.monthlyResult || ''
+      monthlyResult: student.monthlyResult || '',
+      summary: normalizeStudentProgress(student.summary)
     })),
-    summary: {
-      learned: summary.learned || '',
-      struggling: summary.struggling || '',
-      correcting: summary.correcting || ''
-    },
     status: 'submitted'
   });
 
@@ -363,12 +370,19 @@ const TeacherReportSubmission = () => {
           </tr>`;
       }).join('');
 
-    const summaryHtml = SUMMARY_FIELDS.map((field) => `
-      <div class="summary-box summary-${field.tone}">
-        <div class="summary-title">${field.num}. ${escapeHtml(field.title)}</div>
-        <div class="summary-desc">${escapeHtml(field.description)}</div>
-        <div class="summary-text">${escapeHtml(summary[field.key] || '—')}</div>
-      </div>`).join('');
+    const progressHtml = students.length === 0
+      ? '<tr><td colspan="5" class="empty">Sinfda o\'quvchilar topilmadi.</td></tr>'
+      : students.map((student, index) => {
+        const progress = normalizeStudentProgress(student.summary);
+        return `
+          <tr>
+            <td class="center">${index + 1}</td>
+            <td>${escapeHtml(studentFullName(student))}${student.studentId ? `<div class="sid">${escapeHtml(student.studentId)}</div>` : ''}</td>
+            <td class="progress-cell">${escapeHtml(progress.learned || '—')}</td>
+            <td class="progress-cell">${escapeHtml(progress.struggling || '—')}</td>
+            <td class="progress-cell">${escapeHtml(progress.correcting || '—')}</td>
+          </tr>`;
+      }).join('');
 
     return `<!DOCTYPE html>
 <html lang="uz">
@@ -395,13 +409,10 @@ const TeacherReportSubmission = () => {
     .sid { margin-top: 1px; color: #98a2b3; font-size: 8px; }
     .th-date { display: block; font-size: 9px; font-weight: 700; }
     .th-sub { display: block; color: #64748b; font-size: 7.5px; font-weight: 500; }
-    .summary-box { margin-bottom: 8px; padding: 8px 10px; border: 1px solid #cbd5e1; border-left-width: 4px; border-radius: 5px; page-break-inside: avoid; }
-    .summary-green { border-left-color: #1f9d68; }
-    .summary-amber { border-left-color: #c98a18; }
-    .summary-blue { border-left-color: #2f6fdb; }
-    .summary-title { margin-bottom: 2px; color: #0b1f3a; font-size: 11.5px; font-weight: 700; }
-    .summary-desc { margin-bottom: 4px; color: #667085; font-size: 9px; }
-    .summary-text { white-space: pre-wrap; font-size: 10.5px; line-height: 1.5; }
+    .th-green { background: #e9f7f0; color: #167a51; }
+    .th-amber { background: #fdf3df; color: #8a5a0f; }
+    .th-blue { background: #eaf1fd; color: #2257b5; }
+    .progress-cell { white-space: pre-wrap; font-size: 9.5px; line-height: 1.45; }
     .foot { margin-top: 12px; color: #98a2b3; font-size: 8.5px; text-align: right; }
     @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   </style>
@@ -444,8 +455,19 @@ const TeacherReportSubmission = () => {
     <tbody>${resultsHtml}</tbody>
   </table>
 
-  <h2>3. Umumiy xulosalar</h2>
-  ${summaryHtml}
+  <h2>3. Har bir o'quvchi bo'yicha tahlil</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:26px" class="center">№</th>
+        <th style="width:150px">O'quvchi</th>
+        <th class="th-green">1. O'zlashtirgani</th>
+        <th class="th-amber">2. Qiynalayotgani</th>
+        <th class="th-blue">3. Tuzatilayotgani</th>
+      </tr>
+    </thead>
+    <tbody>${progressHtml}</tbody>
+  </table>
 
   <div class="foot">
     ${reportDateLabel ? `Saqlangan vaqt: ${escapeHtml(reportDateLabel)} · ` : ''}Hisobot ${escapeHtml(formatSchoolDateTime(new Date()))} da PDF uchun tayyorlandi.
@@ -544,8 +566,7 @@ const TeacherReportSubmission = () => {
         <ol>
           <li>Sinf va oyni tanlang — siz dars o'tadigan sinflar va o'quvchilar ro'yxati chiqadi.</li>
           <li><b>1-bo'lim:</b> dars o'tilgan sanalar va har bir sana uchun mavzuni yozing.</li>
-          <li><b>2-bo'lim:</b> har bir o'quvchining dars natijalarini jadvalga yozing (Excel kabi).</li>
-          <li><b>3-bo'lim:</b> "O'rgandi", "Qiynalyabdi", "To'g'rlanyabdi" umumiy xulosalarini yozing.</li>
+          <li><b>2-bo'lim:</b> har bir o'quvchi uchun dars natijalari, oylik natija hamda «O'zlashtirgani», «Qiynalayotgani», «Tuzatilayotgani» maydonlarini to'ldiring.</li>
           <li><b>Saqlash</b> tugmasini bosing va <b>PDF yuklab olish</b> orqali hisobotni yuklab oling.</li>
         </ol>
       </div>
@@ -722,7 +743,7 @@ const TeacherReportSubmission = () => {
               <div>
                 <h3 className="rs-card-title">
                   <span className="rs-step-num">2</span>
-                  <TeacherUiIcon name="users" size={16} /> O'quvchilar ro'yxati va oylik natijalar
+                  <TeacherUiIcon name="users" size={16} /> O'quvchilar ro'yxati, natijalar va tahlil
                 </h3>
                 <p className="rs-card-sub">
                   {className} sinfi · O'quvchilar: {students.length} ta
@@ -732,7 +753,8 @@ const TeacherReportSubmission = () => {
             </div>
             <p className="rs-hint">
               Har bir dars ustuniga o'quvchining natijasini yozing (1–5 baho yoki izoh). «O'rtacha» avtomatik hisoblanadi,
-              «Oylik natija» ustuniga esa yakuniy baho yoki xulosani yozing.
+              «Oylik natija» ustuniga yakuniy baho yoki xulosa yoziladi. Oxirgi 3 ustun — har bir o'quvchi uchun alohida:
+              «O'zlashtirgani», «Qiynalayotgani» va «Tuzatilayotgani».
             </p>
             {students.length === 0 ? (
               <div className="rs-empty">Sinfda o'quvchilar topilmadi.</div>
@@ -755,6 +777,16 @@ const TeacherReportSubmission = () => {
                       ))}
                       <th className="rs-col-avg">O'rtacha</th>
                       <th className="rs-col-monthly">Oylik natija</th>
+                      {PROGRESS_FIELDS.map((field) => (
+                        <th
+                          key={field.key}
+                          className={`rs-col-progress rs-col-progress-${field.tone}`}
+                          title={field.description}
+                        >
+                          <span className="rs-progress-dot" aria-hidden="true" />
+                          {field.title}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody>
@@ -796,6 +828,22 @@ const TeacherReportSubmission = () => {
                               aria-label={`${studentFullName(student)} oylik natijasi`}
                             />
                           </td>
+                          {PROGRESS_FIELDS.map((field) => (
+                            <td
+                              key={field.key}
+                              className={`rs-col-progress rs-col-progress-${field.tone}`}
+                            >
+                              <textarea
+                                className="rs-progress-input"
+                                value={student.summary?.[field.key] || ''}
+                                onChange={(event) => updateStudentProgress(student.student, field.key, event.target.value)}
+                                placeholder={field.placeholder}
+                                rows={2}
+                                maxLength={field.maxLength}
+                                aria-label={`${studentFullName(student)} — ${field.title}`}
+                              />
+                            </td>
+                          ))}
                         </tr>
                       );
                     })}
@@ -803,44 +851,6 @@ const TeacherReportSubmission = () => {
                 </table>
               </div>
             )}
-          </div>
-
-          {/* 3. Umumiy xulosalar */}
-          <div className="rs-card">
-            <div className="rs-card-head">
-              <div>
-                <h3 className="rs-card-title">
-                  <span className="rs-step-num">3</span>
-                  <TeacherUiIcon name="book" size={16} /> Umumiy xulosalar
-                </h3>
-                <p className="rs-card-sub">
-                  O'quvchilar ro'yxati bo'yicha 3 bo'lim — saqlanadi va PDF hisobotga tushadi
-                </p>
-              </div>
-            </div>
-            <div className="rs-summary-grid">
-              {SUMMARY_FIELDS.map((field) => (
-                <div key={field.key} className={`rs-summary-box rs-summary-${field.tone}`}>
-                  <div className="rs-summary-head">
-                    <span className="rs-summary-num">{field.num}</span>
-                    <div>
-                      <div className="rs-summary-title">{field.title}</div>
-                      <div className="rs-summary-desc">{field.description}</div>
-                    </div>
-                  </div>
-                  <textarea
-                    className="rs-textarea"
-                    value={summary[field.key] || ''}
-                    onChange={(event) => updateSummary(field.key, event.target.value)}
-                    placeholder={field.placeholder}
-                    rows={5}
-                    maxLength={4000}
-                    aria-label={field.title}
-                  />
-                  <div className="rs-char-count">{(summary[field.key] || '').length} / 4000</div>
-                </div>
-              ))}
-            </div>
             <div className="rs-save-row">
               <button
                 type="button"
@@ -859,7 +869,7 @@ const TeacherReportSubmission = () => {
                 <TeacherUiIcon name="download" size={14} /> PDF yuklab olish
               </button>
               <span className="rs-save-note">
-                Saqlash tugmasi barcha mavzular, natijalar va xulosalarni bazaga yozadi.
+                Saqlash tugmasi mavzular, natijalar va har bir o'quvchi xulosalarini bazaga yozadi.
               </span>
             </div>
           </div>

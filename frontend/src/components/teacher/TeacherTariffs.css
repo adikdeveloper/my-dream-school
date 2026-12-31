@@ -552,6 +552,13 @@
   font-weight: 800;
 }
 
+.tariff-payment-info strong small {
+  margin-left: 2px;
+  color: #98a2b3;
+  font-size: 9px;
+  font-weight: 600;
+}
+
 .tariff-payment-tag {
   flex-shrink: 0;
   padding: 3px 8px;

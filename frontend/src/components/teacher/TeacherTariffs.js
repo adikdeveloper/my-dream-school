@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import apiService from '../../services/apiService';
 import authService from '../../services/authService';
 import { formatUzLongDate } from '../../utils/uzDate';
+import { PRO_PLAN_PRICE_LABEL, PRO_PLAN_PERIOD_LABEL } from '../../utils/tariff';
 import TeacherUiIcon from './TeacherUiIcon';
 import './TeacherTariffs.css';
 
@@ -27,8 +28,8 @@ const PLANS = [
     name: 'Pro',
     recommended: true,
     tagline: "AI yordamida vaqtni tejang va sifatni oshiring",
-    price: 'Kelishilgan narx',
-    period: "• faqat naqd pul",
+    price: PRO_PLAN_PRICE_LABEL,
+    period: PRO_PLAN_PERIOD_LABEL,
     icon: 'sparkle',
     features: [
       'AI yordamchi: suhbat va baholar tahlili',
@@ -236,7 +237,7 @@ const TeacherTariffs = () => {
               {pendingRequest.createdAt
                 ? `${formatUzLongDate(pendingRequest.createdAt, { year: true })} da yuborilgan`
                 : 'Yuborilgan'}
-              {' • '}To'lov usuli: naqd pul. Direktor tasdiqlagach Pro tarif faollashadi.
+              {' • '}To'lov: {PRO_PLAN_PRICE_LABEL} / oy, naqd pul. Direktor tasdiqlagach Pro tarif faollashadi.
             </span>
           </div>
           <button
@@ -339,7 +340,9 @@ const TeacherTariffs = () => {
               {isPro && (
                 <div className="tariff-cash-note">
                   <TeacherUiIcon name="salary" size={15} />
-                  <span>To'lov faqat naqd pul orqali — arizani direktor tasdiqlaydi</span>
+                  <span>
+                    To'lov faqat naqd pul orqali — {PRO_PLAN_PRICE_LABEL} / oy. Arizani direktor tasdiqlaydi
+                  </span>
                 </div>
               )}
 
@@ -359,8 +362,9 @@ const TeacherTariffs = () => {
       <div className="tariffs-note">
         <span className="tariffs-note-icon"><TeacherUiIcon name="info" size={17} /></span>
         <span>
-          To'lov faqat naqd pul orqali qabul qilinadi. Pro tarif uchun ariza qoldirasiz, u direktor dashboardida
-          tasdiqlangach profilingizda Pro tarif saqlanadi. Onlayn to'lov tizimi mavjud emas.
+          Pro tarif — {PRO_PLAN_PRICE_LABEL} / oy. To'lov faqat naqd pul orqali qabul qilinadi. Pro tarif uchun
+          ariza qoldirasiz, u direktor dashboardida tasdiqlangach profilingizda Pro tarif saqlanadi. Onlayn to'lov
+          tizimi mavjud emas.
         </span>
       </div>
 
@@ -394,8 +398,8 @@ const TeacherTariffs = () => {
             </div>
 
             <p className="tariff-modal-desc">
-              Ariza direktor paneliga yuboriladi. To'lov faqat naqd pul orqali qabul qilinadi va direktor
-              tasdiqlagach profilingizda Pro tarif faollashadi.
+              Ariza direktor paneliga yuboriladi. Pro tarif narxi — {PRO_PLAN_PRICE_LABEL} / oy. To'lov faqat naqd
+              pul orqali qabul qilinadi va direktor tasdiqlagach profilingizda Pro tarif faollashadi.
             </p>
 
             <div className="tariff-payment-box">
@@ -403,10 +407,12 @@ const TeacherTariffs = () => {
                 <TeacherUiIcon name="salary" size={19} />
               </span>
               <div className="tariff-payment-info">
-                <span>To'lov usuli</span>
-                <strong>Naqd pul</strong>
+                <span>Pro tarif narxi</span>
+                <strong>
+                  {PRO_PLAN_PRICE_LABEL} <small>{PRO_PLAN_PERIOD_LABEL}</small>
+                </strong>
               </div>
-              <span className="tariff-payment-tag">Faqat naqd</span>
+              <span className="tariff-payment-tag">Naqd pul</span>
             </div>
 
             <form className="tariff-request-form" onSubmit={handleRequestSubmit}>

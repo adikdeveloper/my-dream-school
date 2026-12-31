@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import apiService from '../../services/apiService';
 import { formatUzLongDate } from '../../utils/uzDate';
+import { PRO_PLAN_PRICE_LABEL, PRO_PLAN_PERIOD_LABEL } from '../../utils/tariff';
 import TeacherUiIcon from '../teacher/TeacherUiIcon';
 import './TariffRequests.css';
 
@@ -175,8 +176,9 @@ const TariffRequests = () => {
           <p className="tariff-admin-eyebrow">Tariflar boshqaruvi</p>
           <h1 className="tariff-admin-title">Tarif arizalari</h1>
           <p className="tariff-admin-subtitle">
-            O'qituvchilarning Pro tarif uchun arizalarini ko'rib chiqing. To'lov faqat naqd pul orqali qabul qilinadi —
-            tasdiqlagach foydalanuvchida Pro tarif faollashadi.
+            O'qituvchilarning Pro tarif uchun arizalarini ko'rib chiqing. Pro tarif narxi — {PRO_PLAN_PRICE_LABEL}{' '}
+            {PRO_PLAN_PERIOD_LABEL}, to'lov faqat naqd pul orqali qabul qilinadi — tasdiqlagach foydalanuvchida Pro
+            tarif faollashadi.
           </p>
         </div>
         <button
@@ -225,8 +227,10 @@ const TariffRequests = () => {
         <div className="tariff-admin-stat is-cash">
           <span className="tariff-admin-stat-icon"><TeacherUiIcon name="salary" size={18} /></span>
           <div>
-            <span>To'lov usuli</span>
-            <strong className="is-text">Naqd pul</strong>
+            <span>Pro tarif narxi</span>
+            <strong className="is-text">
+              {PRO_PLAN_PRICE_LABEL} {PRO_PLAN_PERIOD_LABEL}
+            </strong>
           </div>
         </div>
       </div>
@@ -310,7 +314,7 @@ const TariffRequests = () => {
                   <div className="tariff-admin-request-info">
                     <span className={`tariff-admin-status ${status.className}`}>{status.label}</span>
                     <span className="tariff-admin-requested">
-                      <TeacherUiIcon name="sparkle" size={13} /> Pro tarif
+                      <TeacherUiIcon name="sparkle" size={13} /> Pro tarif • {PRO_PLAN_PRICE_LABEL}
                     </span>
                     <span className="tariff-admin-payment">
                       <TeacherUiIcon name="salary" size={13} /> Naqd pul
@@ -381,7 +385,7 @@ const TariffRequests = () => {
 
             <p className="tariff-admin-modal-desc">
               {reviewAction === 'approve'
-                ? `${reviewName} uchun Pro tarifni tasdiqlaysizmi? Tasdiqlangach foydalanuvchida Pro tarif faollashadi. To'lov naqd pul orqali qabul qilinganligiga ishonch hosil qiling.`
+                ? `${reviewName} uchun Pro tarifni tasdiqlaysizmi? Tarif narxi — ${PRO_PLAN_PRICE_LABEL} ${PRO_PLAN_PERIOD_LABEL}. To'lov naqd pul orqali qabul qilinganligiga ishonch hosil qiling, tasdiqlagach foydalanuvchida Pro tarif faollashadi.`
                 : `${reviewName} ning Pro tarif arizasini rad etmoqchimisiz? Foydalanuvchi Free tarifda qolaveradi.`}
             </p>
 
@@ -389,8 +393,10 @@ const TariffRequests = () => {
               <div className="tariff-admin-cash-box">
                 <span><TeacherUiIcon name="salary" size={18} /></span>
                 <div>
-                  <small>To'lov usuli</small>
-                  <strong>Naqd pul</strong>
+                  <small>To'lov: naqd pul</small>
+                  <strong>
+                    {PRO_PLAN_PRICE_LABEL} {PRO_PLAN_PERIOD_LABEL}
+                  </strong>
                 </div>
               </div>
             )}

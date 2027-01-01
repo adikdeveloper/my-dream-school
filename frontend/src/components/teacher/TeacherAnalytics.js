@@ -132,7 +132,7 @@ const TeacherAnalytics = () => {
       <div className="ta-toolbar">
         <label className="ta-filter">
           <span>Sinf</span>
-          <select value={classId} onChange={(e) => setClassId(e.target.value)}>
+          <select value={classId} onChange={(e) => { setClassId(e.target.value); setSubjectId(''); }}>
             <option value="">Barcha sinflar</option>
             {(data?.scope?.classes || []).map((cls) => (
               <option key={cls._id} value={cls._id}>{cls.name}</option>

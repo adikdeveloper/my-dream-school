@@ -26,30 +26,43 @@ const fullName = (user) => (
   'O\'quvchi'
 );
 
-// Bahoni foizga keltiramiz: kundalik baholar 0..5 (yoki 0..0.5) shkalada,
-// imtihonlar esa maxScore (odatda 100) bo'yicha bo'lishi mumkin.
+const SCHOOL_TZ_OFFSET_MS = 5 * 60 * 60 * 1000;
+
+// Maktab vaqti UTC+5: sanalar UTC yarim tunida saqlanadi, lekin "bugun"
+// chegarasini maktab kuniga moslab hisoblaymiz.
+const toDayKey = (date) => {
+  const parsed = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(parsed.getTime())) return '';
+  return new Date(parsed.getTime() + SCHOOL_TZ_OFFSET_MS).toISOString().slice(0, 10);
+};
+
+const startOfSchoolDayUTC = (dayKey) => new Date(`${dayKey}T00:00:00.000Z`);
+
+// Bahoni foizga keltiramiz:
+// - kundalik baholar 0..5 shkalada (maxScore maydoniga qaramay, chunki eski
+//   yozuvlarda u sxema default'i bo'yicha 100 bo'lib qolgan);
+// - imtihonlar examMaxScore (bo'lmasa maxScore, u ham bo'lmasa 100) bo'yicha.
 const gradePercent = (grade) => {
   const score = Number(grade?.score);
   if (!Number.isFinite(score)) return null;
-  const maxScore = Number(grade?.maxScore);
-  if (grade?.isExam || (Number.isFinite(maxScore) && maxScore > 5)) {
-    const max = Number.isFinite(maxScore) && maxScore > 0 ? maxScore : 100;
-    return Math.max(0, Math.min(100, (score / max) * 100));
+  let max = 5;
+  if (grade?.isExam) {
+    const examMax = Number(grade?.examMaxScore);
+    const maxScore = Number(grade?.maxScore);
+    if (Number.isFinite(examMax) && examMax > 0) max = examMax;
+    else if (Number.isFinite(maxScore) && maxScore > 0) max = maxScore;
+    else max = 100;
+  } else if (score > 5) {
+    const maxScore = Number(grade?.maxScore);
+    max = Number.isFinite(maxScore) && maxScore > 0 ? maxScore : 100;
   }
-  if (score <= 5) return Math.max(0, Math.min(100, (score / 5) * 100));
-  return Math.max(0, Math.min(100, score));
+  return Math.max(0, Math.min(100, (score / max) * 100));
 };
 
 const averageOf = (values) => {
   const clean = values.filter((value) => Number.isFinite(value));
   if (clean.length === 0) return null;
   return Math.round((clean.reduce((sum, value) => sum + value, 0) / clean.length) * 10) / 10;
-};
-
-const toDayKey = (date) => {
-  const parsed = date instanceof Date ? date : new Date(date);
-  if (Number.isNaN(parsed.getTime())) return '';
-  return parsed.toISOString().slice(0, 10);
 };
 
 const formatShortDate = (date) => {
@@ -101,15 +114,84 @@ router.get('/', auth, authorize('teacher'), requirePro, async (req, res) => {
       ? scopeClasses.filter((item) => String(item._id) === classIdFilter)
       : scopeClasses;
 
-    const fromDate = new Date(Date.now() - days * DAY_MS);
-    fromDate.setUTCHours(0, 0, 0, 0);
-    const toDate = new Date();
+    const now = new Date();
+    const todayKey = toDayKey(now);
+    const todayStart = startOfSchoolDayUTC(todayKey);
+    const todayEnd = new Date(todayStart.getTime() + DAY_MS);
+    const fromDate = new Date(todayStart.getTime() - days * DAY_MS);
 
     const classIds = selectedClasses.map((item) => item._id);
-    if (classIds.length === 0) {
+    const hasSelection = classIds.length > 0;
+    const scopeClassIds = scopeClasses.map((item) => item._id);
+
+    // Sinf tanlangan bo'lsa — o'sha sinf fanlari; aks holda (tanlov
+    // doirangizda topilmadi) filtrni tiklash uchun barcha sinflar fanlari.
+    const scopeSubjectMap = new Map();
+    for (const item of (hasSelection ? selectedClasses : scopeClasses)) {
+      for (const subject of item.subjects || []) {
+        const id = String(subject?._id || '');
+        if (!id) continue;
+        if (!scopeSubjectMap.has(id)) scopeSubjectMap.set(id, { _id: id, name: subject.name || 'Fan' });
+      }
+    }
+
+    const [classDocs, classTeacherDocs] = await Promise.all([
+      hasSelection
+        ? Class.find({ _id: { $in: classIds }, isActive: { $ne: false } })
+          .select('name grade section students classTeacher subjects.subject')
+          .populate('students', 'firstName lastName studentId isActive')
+          .lean()
+        : [],
+      hasSelection
+        ? Class.find({ classTeacher: req.user._id, _id: { $in: classIds } }).select('_id').lean()
+        : []
+    ]);
+
+    const homeroomClassIds = new Set(classTeacherDocs.map((item) => String(item._id)));
+    const classById = new Map(classDocs.map((item) => [String(item._id), item]));
+
+    // Sinf rahbari bo'lgan sinflarda barcha fanlar bo'yicha ma'lumot olinadi
+    let homeroomIdsForSubjects = [...homeroomClassIds];
+    if (!hasSelection) {
+      const fallbackHomeroom = await Class.find({
+        classTeacher: req.user._id,
+        _id: { $in: scopeClassIds }
+      }).select('_id').lean();
+      homeroomIdsForSubjects = fallbackHomeroom.map((item) => String(item._id));
+    }
+    if (homeroomIdsForSubjects.length > 0) {
+      const fullHomeroomClasses = await Class.find({ _id: { $in: homeroomIdsForSubjects } })
+        .select('subjects.subject')
+        .populate('subjects.subject', 'name')
+        .lean();
+      for (const fullClass of fullHomeroomClasses) {
+        for (const item of fullClass?.subjects || []) {
+          const id = String(item?.subject?._id || '');
+          if (id && !scopeSubjectMap.has(id)) {
+            scopeSubjectMap.set(id, { _id: id, name: item.subject.name || 'Fan' });
+          }
+        }
+      }
+    }
+
+    if (subjectIdFilter && !isValidId(subjectIdFilter)) {
+      return res.status(400).json({ message: "Fan ID noto'g'ri" });
+    }
+    if (subjectIdFilter && !scopeSubjectMap.has(subjectIdFilter)) {
+      return res.status(400).json({ message: "Tanlangan fan sizning darslaringiz ro'yxatida yo'q" });
+    }
+
+    const scopePayload = {
+      classes: scopeClasses
+        .map((item) => ({ _id: String(item._id), name: getClassLabel(item) }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'uz')),
+      subjects: [...scopeSubjectMap.values()].sort((a, b) => a.name.localeCompare(b.name, 'uz'))
+    };
+
+    if (!hasSelection) {
       return res.json({
-        period: { days, from: toDayKey(fromDate), to: toDayKey(toDate) },
-        scope: { classes: [], subjects: [] },
+        period: { days, from: toDayKey(fromDate), to: todayKey },
+        scope: scopePayload,
         summary: { studentsCount: 0, average: null, attendanceRate: null, riskCount: 0, trend: null, gradesCount: 0 },
         classes: [],
         subjects: [],
@@ -120,64 +202,39 @@ router.get('/', auth, authorize('teacher'), requirePro, async (req, res) => {
       });
     }
 
-    const scopeSubjectMap = new Map();
+    // Sinf rahbari bo'lgan sinflarda barcha fanlar bo'yicha ma'lumot olinadi,
+    // boshqa sinflarda esa faqat o'qituvchining o'zi dars beradigan fanlari.
+    const homeroomClassIdList = [...homeroomClassIds];
+    const nonHomeroomPairs = [];
     for (const item of selectedClasses) {
-      for (const subject of item.subjects || []) {
-        const id = String(subject?._id || '');
-        if (!id) continue;
-        if (!scopeSubjectMap.has(id)) scopeSubjectMap.set(id, { _id: id, name: subject.name || 'Fan' });
+      if (homeroomClassIds.has(String(item._id))) continue;
+      const subjectIdsOfClass = (item.subjects || [])
+        .map((subject) => String(subject?._id || ''))
+        .filter((id) => isValidId(id));
+      if (subjectIdsOfClass.length > 0) {
+        nonHomeroomPairs.push({ class: item._id, subject: { $in: subjectIdsOfClass } });
       }
     }
 
-    const [classDocs, classTeacherDocs] = await Promise.all([
-      Class.find({ _id: { $in: classIds }, isActive: { $ne: false } })
-        .select('name grade section students classTeacher subjects.subject')
-        .populate('students', 'firstName lastName studentId isActive')
-        .lean(),
-      Class.find({ classTeacher: req.user._id, _id: { $in: classIds } }).select('_id').lean()
-    ]);
-
-    const homeroomClassIds = new Set(classTeacherDocs.map((item) => String(item._id)));
-    const classById = new Map(classDocs.map((item) => [String(item._id), item]));
-
-    // Sinf rahbari bo'lgan sinflarda barcha fanlar bo'yicha ma'lumot olinadi
-    for (const cls of classDocs) {
-      if (!homeroomClassIds.has(String(cls._id))) continue;
-      const fullClass = await Class.findById(cls._id).select('subjects.subject').populate('subjects.subject', 'name').lean();
-      for (const item of fullClass?.subjects || []) {
-        const id = String(item?.subject?._id || '');
-        if (id && !scopeSubjectMap.has(id)) {
-          scopeSubjectMap.set(id, { _id: id, name: item.subject.name || 'Fan' });
-        }
-      }
-    }
-
-    const subjectIds = [...scopeSubjectMap.keys()];
     const gradeFilter = {
       class: { $in: classIds },
-      date: { $gte: fromDate, $lte: toDate }
+      date: { $gte: fromDate, $lt: todayEnd }
     };
-    if (subjectIdFilter && isValidId(subjectIdFilter)) {
-      gradeFilter.subject = subjectIdFilter;
-    } else if (homeroomClassIds.size === 0) {
-      // Sinf rahbari bo'lmasa — faqat o'zi o'qitadigan fanlar
-      if (subjectIds.length > 0) gradeFilter.subject = { $in: subjectIds };
-      else gradeFilter.teacher = req.user._id;
-    } else {
-      gradeFilter.$or = [
-        { teacher: req.user._id },
-        { class: { $in: [...homeroomClassIds] } }
-      ];
-    }
+    if (subjectIdFilter) gradeFilter.subject = subjectIdFilter;
+    gradeFilter.$or = [
+      { teacher: req.user._id },
+      ...(homeroomClassIdList.length > 0 ? [{ class: { $in: homeroomClassIdList } }] : []),
+      ...nonHomeroomPairs
+    ];
 
     const [grades, attendance] = await Promise.all([
       Grade.find(gradeFilter)
-        .select('student subject class teacher date score maxScore isExam type')
+        .select('student subject class teacher date score maxScore examMaxScore isExam type')
         .populate('subject', 'name')
         .lean(),
       Attendance.find({
         class: { $in: classIds },
-        date: { $gte: fromDate, $lte: toDate }
+        date: { $gte: fromDate, $lt: todayEnd }
       })
         .select('student class date status')
         .lean()
@@ -254,12 +311,13 @@ router.get('/', auth, authorize('teacher'), requirePro, async (req, res) => {
       const record = ensureStudent(item.student, classByStudent.get(String(item.student)));
       record.attendance.push({
         date: new Date(item.date),
-        status: item.status
+        status: item.status,
+        dayKey: toDayKey(item.date)
       });
     }
 
-    const recentStart = new Date(Date.now() - 30 * DAY_MS);
-    const earlierStart = new Date(Date.now() - 61 * DAY_MS);
+    const recentStart = new Date(todayStart.getTime() - 30 * DAY_MS);
+    const earlierStart = new Date(todayStart.getTime() - 61 * DAY_MS);
     const students = [];
     const attendanceGradePairs = [];
 
@@ -281,7 +339,9 @@ router.get('/', auth, authorize('teacher'), requirePro, async (req, res) => {
       const attTotal = record.attendance.length;
       const presentCount = record.attendance.filter(isPresent).length;
       const lateCount = record.attendance.filter(isLate).length;
-      const absentCount = record.attendance.filter(isAbsent).length;
+      const absentRecords = record.attendance.filter(isAbsent);
+      const absentCount = absentRecords.length;
+      const absentDays = new Set(absentRecords.map((item) => item.dayKey).filter(Boolean)).size;
       const attendanceRate = attTotal > 0
         ? Math.round(((presentCount + lateCount) / attTotal) * 1000) / 10
         : null;
@@ -296,8 +356,8 @@ router.get('/', auth, authorize('teacher'), requirePro, async (req, res) => {
       if (attendanceRate !== null && attendanceRate < 80) {
         reasons.push(`Davomat past (${Math.round(attendanceRate)}%)`);
       }
-      if (absentCount >= 3 && attendanceRate !== null && attendanceRate >= 80) {
-        reasons.push(`${absentCount} kun dars qoldirgan`);
+      if (absentDays >= 3 && attendanceRate !== null && attendanceRate >= 80) {
+        reasons.push(`${absentDays} kun dars qoldirgan`);
       }
 
       const riskLevel = reasons.length === 0
@@ -320,6 +380,7 @@ router.get('/', auth, authorize('teacher'), requirePro, async (req, res) => {
         attendanceRate,
         presentCount,
         absentCount,
+        absentDays,
         lateCount,
         attendanceTotal: attTotal,
         gradeCount: record.grades.length,
@@ -383,13 +444,12 @@ router.get('/', auth, authorize('teacher'), requirePro, async (req, res) => {
       }))
       .sort((a, b) => (a.average ?? 0) - (b.average ?? 0));
 
-    // Oxirgi 8 haftalik o'sish dinamikasi
+    // Oxirgi 8 haftalik o'sish dinamikasi (maktab kuni bo'yicha, bugunni ham o'z ichiga oladi)
     const trendWeeks = [];
     const weekCount = 8;
-    const now = new Date();
     for (let i = weekCount - 1; i >= 0; i -= 1) {
-      const start = new Date(now.getTime() - (i + 1) * 7 * DAY_MS);
-      const end = new Date(now.getTime() - i * 7 * DAY_MS);
+      const end = new Date(todayEnd.getTime() - i * 7 * DAY_MS);
+      const start = new Date(end.getTime() - 7 * DAY_MS);
       const values = grades
         .filter((grade) => {
           const date = new Date(grade.date);
@@ -509,13 +569,8 @@ router.get('/', auth, authorize('teacher'), requirePro, async (req, res) => {
       });
 
     res.json({
-      period: { days, from: toDayKey(fromDate), to: toDayKey(toDate) },
-      scope: {
-        classes: scopeClasses
-          .map((item) => ({ _id: String(item._id), name: getClassLabel(item) }))
-          .sort((a, b) => a.name.localeCompare(b.name, 'uz')),
-        subjects: [...scopeSubjectMap.values()].sort((a, b) => a.name.localeCompare(b.name, 'uz'))
-      },
+      period: { days, from: toDayKey(fromDate), to: todayKey },
+      scope: scopePayload,
       summary: {
         studentsCount: students.length,
         average: overallAverage === null ? null : Math.round(overallAverage * 10) / 10,

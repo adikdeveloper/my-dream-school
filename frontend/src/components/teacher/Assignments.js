@@ -19,6 +19,7 @@ const Assignments = () => {
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [selectedAssignment, setSelectedAssignment] = useState(null);
   const [showGradeModal, setShowGradeModal] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState(null);
@@ -115,7 +116,9 @@ const Assignments = () => {
 
   const handleCreateAssignment = async (e) => {
     e.preventDefault();
+    if (creating) return;
     setError('');
+    setCreating(true);
 
     try {
       const repeatWeeks = isPro ? Math.min(Math.max(parseInt(formData.repeatWeeks, 10) || 0, 0), 8) : 0;
@@ -143,6 +146,8 @@ const Assignments = () => {
       const errorMsg = error.response?.data?.message || 'Vazifa yaratishda xatolik yuz berdi';
       setError(errorMsg);
       setTimeout(() => setError(''), 5000);
+    } finally {
+      setCreating(false);
     }
   };
 
@@ -517,11 +522,16 @@ const Assignments = () => {
               </div>
 
               <div className={styles.modalActions}>
-                <button type="button" className={`${styles.btn} ${styles.btnSecondary}`} onClick={() => setShowCreateModal(false)}>
+                <button
+                  type="button"
+                  className={`${styles.btn} ${styles.btnSecondary}`}
+                  onClick={() => setShowCreateModal(false)}
+                  disabled={creating}
+                >
                   Bekor qilish
                 </button>
-                <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`}>
-                  Yaratish
+                <button type="submit" className={`${styles.btn} ${styles.btnPrimary}`} disabled={creating}>
+                  {creating ? 'Yaratilmoqda...' : 'Yaratish'}
                 </button>
               </div>
             </form>

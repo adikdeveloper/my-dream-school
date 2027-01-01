@@ -1,6 +1,7 @@
 const express = require('express');
 const Class = require('../../models/academic/Class');
 const Assignment = require('../../models/academic/Assignment');
+const Schedule = require('../../models/scheduling/Schedule');
 const TeacherMonthlyReport = require('../../models/academic/TeacherMonthlyReport');
 const { auth, authorize } = require('../../middleware/auth');
 const { requirePro } = require('../../middleware/pro');
@@ -10,7 +11,15 @@ const teacherReportsRouter = require('../academic/teacherReports');
 const router = express.Router();
 
 const DAY_MS = 86400000;
+const OBJECT_ID_RE = /^[a-f\d]{24}$/i;
 const { buildReportData, getTeacherReportScope } = teacherReportsRouter;
+
+const parsePeriodPart = (raw, fallback, min, max) => {
+  if (raw === undefined || raw === null || raw === '') return { value: fallback };
+  const num = Number(raw);
+  if (!Number.isInteger(num) || num < min || num > max) return { error: true };
+  return { value: num };
+};
 
 const getClassLabel = (cls) => {
   if (cls?.name) return cls.name;
@@ -24,12 +33,6 @@ const fullName = (user) => (
   [user?.firstName, user?.lastName].filter(Boolean).join(' ').trim() ||
   "O'quvchi"
 );
-
-// Sanani maktab vaqti (UTC+5) bo'yicha YYYY-MM-DD ko'rinishida olamiz
-const schoolDateKey = (date = new Date()) => {
-  const local = new Date(date.getTime() + 5 * 3600000);
-  return local.toISOString().slice(0, 10);
-};
 
 const prevMonthOf = (year, month) => (
   month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 }
@@ -101,28 +104,39 @@ router.get('/reminders', auth, authorize('teacher'), requirePro, async (req, res
     }
 
     // 3. Topshirilmagan oylik hisobotlar
+    // teacher-reports/pending bilan bir xil mantiq: jadval bo'lmagan yoki
+    // hisobot yaratilmagan sinf uchun o'tgan oy bo'yicha ortiqcha eslatma bermaymiz.
     if (scope.length > 0) {
       const classIds = scope.map((item) => item._id);
-      const reports = await TeacherMonthlyReport.find({
-        teacher: teacherId,
-        classId: { $in: classIds },
-        $or: [
-          { year: prev.year, month: prev.month },
-          { year: nowYear, month: nowMonth }
-        ]
-      })
-        .select('classId year month status')
-        .lean();
-      const reportByKey = new Map(
-        reports.map((item) => [`${String(item.classId)}|${item.year}|${item.month}`, item])
-      );
+      const prevStartUTC = new Date(Date.UTC(prev.year, prev.month - 1, 1));
+      const prevEndUTC = new Date(Date.UTC(prev.year, prev.month, 1));
+      const [reports, scheduledClassIds] = await Promise.all([
+        TeacherMonthlyReport.find({
+          teacher: teacherId,
+          classId: { $in: classIds },
+          year: prev.year,
+          month: prev.month
+        })
+          .select('classId status')
+          .lean(),
+        Schedule.distinct('classId', {
+          classId: { $in: classIds },
+          isActive: true,
+          startDate: { $lt: prevEndUTC },
+          endDate: { $gte: prevStartUTC }
+        })
+      ]);
+      const reportByClass = new Map(reports.map((item) => [String(item.classId), item]));
+      const scheduledClassSet = new Set(scheduledClassIds.map((id) => String(id)));
       const pendingPrev = [];
       for (const classScope of scope) {
-        const key = `${String(classScope._id)}|${prev.year}|${prev.month}`;
-        const report = reportByKey.get(key);
+        const classId = String(classScope._id);
+        const report = reportByClass.get(classId);
         if (report?.status === 'submitted') continue;
+        if (!report && !scheduledClassSet.has(classId)) continue;
         pendingPrev.push(getClassLabel(classScope));
       }
+      pendingPrev.sort((a, b) => a.localeCompare(b, 'uz'));
       if (pendingPrev.length > 0) {
         reminders.push({
           id: 'pending-reports',
@@ -132,7 +146,7 @@ router.get('/reminders', auth, authorize('teacher'), requirePro, async (req, res
           detail: `${pendingPrev.slice(0, 4).join(', ')}${pendingPrev.length > 4 ? ' va boshqalar' : ''} — ` +
             'o\'tgan oy hisobotini avtomatik to\'ldirib, tekshirib topshirishingiz mumkin.',
           count: pendingPrev.length,
-          link: '/teacher/automation',
+          link: '/teacher/automation#auto-report',
           actionLabel: 'Avtomatik hisobot yaratish'
         });
       }
@@ -175,8 +189,13 @@ router.get('/reports/status', auth, authorize('teacher'), requirePro, async (req
   try {
     const now = schoolNow();
     const [nowYear, nowMonth] = now.today.split('-').map(Number);
-    const year = Number.isFinite(Number(req.query.year)) ? Number(req.query.year) : nowYear;
-    const month = Number.isFinite(Number(req.query.month)) ? Number(req.query.month) : nowMonth;
+    const yearParsed = parsePeriodPart(req.query.year, nowYear, 2000, 2100);
+    const monthParsed = parsePeriodPart(req.query.month, nowMonth, 1, 12);
+    if (yearParsed.error || monthParsed.error) {
+      return res.status(400).json({ message: "Yil yoki oy noto'g'ri" });
+    }
+    const year = yearParsed.value;
+    const month = monthParsed.value;
     const scope = await getTeacherReportScope(req.user._id);
     const classIds = scope.map((item) => item._id);
     const reports = await TeacherMonthlyReport.find({
@@ -212,7 +231,9 @@ const resultValuesOf = (student) => {
     ? results.map((item) => item.value)
     : Object.values(results);
   const numbers = entries
-    .map((value) => Number(String(value ?? '').replace(',', '.')))
+    .map((value) => String(value ?? '').trim().replace(',', '.'))
+    .filter((text) => text !== '')
+    .map((text) => Number(text))
     .filter((value) => Number.isFinite(value));
   if (numbers.length === 0) return { average: null, max: null, count: 0 };
   const average = numbers.reduce((sum, value) => sum + value, 0) / numbers.length;
@@ -356,12 +377,16 @@ router.post('/auto-report', auth, authorize('teacher'), requirePro, async (req, 
     const now = schoolNow();
     const [nowYear, nowMonth] = now.today.split('-').map(Number);
     const prev = prevMonthOf(nowYear, nowMonth);
-    const year = Number(req.body?.year) || prev.year;
-    const month = Number(req.body?.month) || prev.month;
-    const classIdFilter = String(req.body?.classId || '');
-
-    if (!Number.isInteger(year) || year < 2000 || year > 2100 || !Number.isInteger(month) || month < 1 || month > 12) {
+    const yearParsed = parsePeriodPart(req.body?.year, prev.year, 2000, 2100);
+    const monthParsed = parsePeriodPart(req.body?.month, prev.month, 1, 12);
+    if (yearParsed.error || monthParsed.error) {
       return res.status(400).json({ message: "Yil yoki oy noto'g'ri" });
+    }
+    const year = yearParsed.value;
+    const month = monthParsed.value;
+    const classIdFilter = String(req.body?.classId || '').trim().toLowerCase();
+    if (classIdFilter && !OBJECT_ID_RE.test(classIdFilter)) {
+      return res.status(400).json({ message: "Sinf ID noto'g'ri" });
     }
 
     const scope = await getTeacherReportScope(req.user._id);
@@ -403,7 +428,7 @@ router.post('/auto-report', auth, authorize('teacher'), requirePro, async (req, 
       });
       const payload = buildAutoReportPayload(data);
 
-      if (payload.lessons.length === 0 && payload.students.length === 0) {
+      if (payload.lessons.length === 0) {
         skipped.push({ classId: String(classId), name: getClassLabel(classDoc), reason: "Bu oy uchun darslar topilmadi" });
         continue;
       }

@@ -104,6 +104,7 @@ const TeacherAutomation = () => {
   }, [notice]);
 
   const shiftReportMonth = (offset) => {
+    if (generating) return;
     let month = reportMonth + offset;
     let year = reportYear;
     if (month < 1) { month = 12; year -= 1; }
@@ -112,6 +113,13 @@ const TeacherAutomation = () => {
     setReportYear(year);
     setLastResult(null);
     setNotice(null);
+    setError('');
+  };
+
+  const refreshAll = () => {
+    setError('');
+    loadReminders();
+    loadStatus();
   };
 
   const runAutoReport = async (classId = '') => {
@@ -181,8 +189,8 @@ const TeacherAutomation = () => {
         <button
           type="button"
           className="tau-refresh"
-          onClick={() => { loadReminders(); loadStatus(); }}
-          disabled={remindersLoading || statusLoading}
+          onClick={refreshAll}
+          disabled={remindersLoading || statusLoading || Boolean(generating)}
         >
           <TeacherUiIcon name="refresh" size={15} /> Yangilash
         </button>
@@ -257,11 +265,23 @@ const TeacherAutomation = () => {
               <p>Darslar va o'quvchi natijalari asosida hisobotni avtomatik to'ldiradi</p>
             </div>
             <div className="tau-month-nav">
-              <button type="button" className="tau-month-btn" onClick={() => shiftReportMonth(-1)} aria-label="Oldingi oy">
+              <button
+                type="button"
+                className="tau-month-btn"
+                onClick={() => shiftReportMonth(-1)}
+                aria-label="Oldingi oy"
+                disabled={Boolean(generating)}
+              >
                 <span className="tau-chevron-left"><TeacherUiIcon name="chevron" size={15} /></span>
               </button>
               <strong>{monthLabel}</strong>
-              <button type="button" className="tau-month-btn" onClick={() => shiftReportMonth(1)} aria-label="Keyingi oy">
+              <button
+                type="button"
+                className="tau-month-btn"
+                onClick={() => shiftReportMonth(1)}
+                aria-label="Keyingi oy"
+                disabled={Boolean(generating)}
+              >
                 <span className="tau-chevron-right"><TeacherUiIcon name="chevron" size={15} /></span>
               </button>
             </div>
@@ -320,9 +340,9 @@ const TeacherAutomation = () => {
                       className={`tau-row-btn ${isSubmitted ? '' : 'is-primary'}`}
                       onClick={() => runAutoReport(String(cls._id))}
                       disabled={busy || isSubmitted}
-                      title={isSubmitted ? "Tasdiqlangan hisobot o'zgartirilmaydi" : 'AI hisobotni avtomatik to\'ldiradi'}
+                      title={isSubmitted ? "Tasdiqlangan hisobot o'zgartirilmaydi" : 'Hisobotni avtomatik to\'ldiradi'}
                     >
-                      {busy && generating === String(cls._id) ? (
+                      {busy && !isSubmitted ? (
                         <>To'ldirilmoqda...</>
                       ) : isSubmitted ? (
                         <><TeacherUiIcon name="check" size={13} /> Tasdiqlangan</>

@@ -103,15 +103,15 @@ const TeacherTariffs = () => {
 
   const formatPackagePeriod = (pkg) => (pkg.months === 1 ? '/ oy' : `/ ${pkg.months} oy`);
 
-  const loadRequests = useCallback(async () => {
+  const loadRequests = useCallback(async (silent = false) => {
     try {
-      setRequestsLoading(true);
+      if (!silent) setRequestsLoading(true);
       const data = await apiService.getMyTariffRequests();
       setRequests(Array.isArray(data?.requests) ? data.requests : []);
     } catch (err) {
       // Arizalar yuklanmasa ham tarif sahifasi ishlayveradi
     } finally {
-      setRequestsLoading(false);
+      if (!silent) setRequestsLoading(false);
     }
   }, []);
 
@@ -119,23 +119,39 @@ const TeacherTariffs = () => {
     loadRequests();
   }, [loadRequests]);
 
-  // Direktor tasdiqlagan tarifni sahifaga kirganda darhol aks ettirish
+  // Direktor tasdiqlagan tarifni sahifaga kirganda va sahifa ochiq turganda aks ettiramiz
   useEffect(() => {
     let active = true;
-    authService.getCurrentUser()
-      .then((fresh) => {
+
+    const refreshProfile = async () => {
+      try {
+        const fresh = await authService.getCurrentUser();
         if (!active || !fresh) return;
         const freshPlan = fresh.plan === 'pro' ? 'pro' : 'free';
         const freshExpiry = freshPlan === 'pro' ? (fresh.planExpiresAt || null) : null;
         const currentExpiry = currentPlan === 'pro' ? (user?.planExpiresAt || null) : null;
-        if (freshPlan !== currentPlan || freshExpiry !== currentExpiry) {
+        if (freshPlan !== currentPlan || String(freshExpiry || '') !== String(currentExpiry || '')) {
           updateUser({ ...(user || {}), ...fresh, plan: freshPlan, planExpiresAt: freshExpiry });
         }
-      })
-      .catch(() => {});
-    return () => { active = false; };
+      } catch (err) {
+        // Profilni yangilab bo'lmasa ham sahifa ochiq qoladi
+      }
+    };
+
+    refreshProfile();
+    const refreshTimer = setInterval(() => {
+      refreshProfile();
+      loadRequests(true);
+    }, 20000);
+    window.addEventListener('focus', refreshProfile);
+
+    return () => {
+      active = false;
+      clearInterval(refreshTimer);
+      window.removeEventListener('focus', refreshProfile);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [currentPlan, user?.planExpiresAt, updateUser, loadRequests]);
 
   useEffect(() => {
     if (!success) return undefined;

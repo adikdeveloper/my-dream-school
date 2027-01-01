@@ -22,6 +22,17 @@ const normalizePhone = (value) => {
   return digits;
 };
 
+// Oy qo'shish: 31-yanvar + 1 oy = 28/29-fevral (oshib ketmasligi uchun).
+const addMonths = (date, months) => {
+  const result = new Date(date.getTime());
+  const day = result.getDate();
+  result.setDate(1);
+  result.setMonth(result.getMonth() + months);
+  const lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
+  result.setDate(Math.min(day, lastDay));
+  return result;
+};
+
 // GET /api/tariff-requests/me — joriy foydalanuvchining arizalari
 router.get('/me', auth, async (req, res) => {
   try {
@@ -189,8 +200,15 @@ router.patch('/:id', auth, authorize('admin', 'director'), async (req, res) => {
     let planExpiresAt = null;
     if (action === 'approve') {
       const months = PRO_PACKAGE_PRICES[updated.packageMonths] ? updated.packageMonths : 1;
-      planExpiresAt = new Date();
-      planExpiresAt.setMonth(planExpiresAt.getMonth() + months);
+      // Faol Pro muddati bo'lsa, yangi paket uni uzaytiradi (qolgan kunlar yo'qolmaydi).
+      const target = await User.findById(updated.user).select('plan planExpiresAt').lean();
+      const now = new Date();
+      let baseDate = now;
+      if (target?.plan === 'pro' && target.planExpiresAt) {
+        const currentExpiry = new Date(target.planExpiresAt);
+        if (currentExpiry.getTime() > now.getTime()) baseDate = currentExpiry;
+      }
+      planExpiresAt = addMonths(baseDate, months);
       await User.findByIdAndUpdate(
         updated.user,
         { $set: { plan: 'pro', planUpdatedAt: new Date(), planExpiresAt } },

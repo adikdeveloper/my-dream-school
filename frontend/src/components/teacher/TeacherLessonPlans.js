@@ -263,8 +263,6 @@ const TeacherLessonPlans = ({
     if (keys.length > 0) saveItems(keys);
   };
 
-  const activeDirtyKeys = useMemo(() => Object.keys(dirty), [dirty]);
-
   const monthLabel = `${MONTHS_UZ[month - 1] || ''} ${year}`;
 
   // ---------- Pro: AI bilan to'ldirish va eksport ----------
@@ -365,6 +363,7 @@ const TeacherLessonPlans = ({
     setAiLoading(true);
     setAiError('');
     const updates = {};
+    const targetCount = aiTargets.length;
     try {
       const chunkSize = 20;
       for (let start = 0; start < aiTargets.length; start += chunkSize) {
@@ -420,9 +419,12 @@ const TeacherLessonPlans = ({
         return next;
       });
       setShowAiModal(false);
+      const notFilled = Math.max(0, targetCount - updatedKeys.length);
       setNotice({
-        type: 'success',
-        message: `${updatedKeys.length} ta dars rejasi AI tomonidan to'ldirildi. Tekshirib chiqib, «Hammasini saqlash» tugmasi bilan saqlang.`
+        type: notFilled > 0 ? 'error' : 'success',
+        message: notFilled > 0
+          ? `${updatedKeys.length} ta dars rejasi to'ldirildi, ${notFilled} tasini AI yarata olmadi. Qolganlarini qayta urinib to'ldiring, so'ng «Hammasini saqlash» tugmasi bilan saqlang.`
+          : `${updatedKeys.length} ta dars rejasi AI tomonidan to'ldirildi. Tekshirib chiqib, «Hammasini saqlash» tugmasi bilan saqlang.`
       });
     } catch (err) {
       if (err?.response?.data?.code === 'PRO_REQUIRED') {

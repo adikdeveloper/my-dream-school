@@ -83,16 +83,23 @@ const generateJsonWithGemini = async (prompt, taskName) => {
 
   const parsed = extractJsonObject(text);
   if (!parsed) {
-    throw new Error("AI javobini o'qib bo'lmadi. Qayta urinib ko'ring.");
+    const parseError = new Error("AI javobini o'qib bo'lmadi. Qayta urinib ko'ring.");
+    parseError.exposeMessage = true;
+    throw parseError;
   }
   return parsed;
 };
 
 const sendAiError = (res, error, fallbackMessage) => {
   console.error(fallbackMessage, error);
-  const statusCode = isRetryableGeminiModelError(error) ? 503 : 500;
+  const message = error?.message || '';
+  const isConfigError = /API kalit topilmadi|Kunlik limit tugadi/i.test(message);
+  const statusCode = isRetryableGeminiModelError(error) || isConfigError ? 503 : 500;
+  const responseMessage = (isConfigError || error?.exposeMessage)
+    ? message
+    : (formatGeminiError(error) || message || fallbackMessage);
   res.status(statusCode).json({
-    message: formatGeminiError(error) || error.message || fallbackMessage
+    message: responseMessage || fallbackMessage
   });
 };
 
@@ -624,17 +631,28 @@ exports.generateLessonPlan = async (req, res) => {
   }
 };
 
-// ─── POST /ai/teacher/generate-test ───────────────────────────────────────────
-/**
- * Oylik test savollarini generatsiya qiladi (draft).
- * Faqat o'qituvchi USHBU sinfda USHBU fanni o'qitsa ruxsat beriladi —
- * POST /api/tests dagi tekshiruv bilan bir xil qoida.
- */
 // ─── POST /ai/teacher/generate-lesson-plans (Pro) ───────────────────────────────
 /**
  * Bir nechta dars slotlari (kunlar) uchun mavzu va dars rejasini bir marta
  * so'rovda avtomatik to'ldiradi. Faqat o'qituvchi o'zi o'qitadigan fan uchun.
+ * Bir so'rovda ko'pi bilan 20 ta dars (frontend qolganini bo'lib yuboradi).
  */
+const MAX_BULK_LESSON_SLOTS = 20;
+
+const isRealDateKey = (value) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year
+    && date.getUTCMonth() === month - 1
+    && date.getUTCDate() === day;
+};
+
+const weekdayUzForDate = (dateKey) => {
+  const labels = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
+  return labels[new Date(`${dateKey}T00:00:00.000Z`).getUTCDay()] || '';
+};
+
 exports.generateLessonPlansBulk = async (req, res) => {
   try {
     const { classId, subjectId, slots: rawSlots, theme = '' } = req.body || {};
@@ -644,6 +662,25 @@ exports.generateLessonPlansBulk = async (req, res) => {
     }
     if (!Array.isArray(rawSlots) || rawSlots.length === 0) {
       return res.status(400).json({ message: "To'ldiriladigan darslar topilmadi" });
+    }
+    if (rawSlots.length > MAX_BULK_LESSON_SLOTS) {
+      return res.status(400).json({
+        message: `Bir vaqtda ko'pi bilan ${MAX_BULK_LESSON_SLOTS} ta dars uchun AI reja yaratish mumkin`
+      });
+    }
+
+    const slots = rawSlots.map((slot) => {
+      const date = String(slot?.date || '');
+      if (!isRealDateKey(date)) return null;
+      return {
+        date,
+        weekday: weekdayUzForDate(date),
+        startTime: String(slot.startTime || '').slice(0, 10),
+        endTime: String(slot.endTime || '').slice(0, 10)
+      };
+    });
+    if (slots.some((slot) => !slot)) {
+      return res.status(400).json({ message: "Dars sanalari noto'g'ri" });
     }
 
     const classDoc = await loadScopedClass(req.user._id, classId);
@@ -660,26 +697,8 @@ exports.generateLessonPlansBulk = async (req, res) => {
       return res.status(403).json({ message: "Siz bu sinfda ushbu fanni o'qitmaysiz" });
     }
 
-    const weekdayUz = {
-      Monday: 'Dushanba', Tuesday: 'Seshanba', Wednesday: 'Chorshanba',
-      Thursday: 'Payshanba', Friday: 'Juma', Saturday: 'Shanba', Sunday: 'Yakshanba'
-    };
-    const slots = rawSlots
-      .filter((slot) => slot && /^\d{4}-\d{2}-\d{2}$/.test(String(slot.date || '')))
-      .slice(0, 20)
-      .map((slot) => ({
-        date: String(slot.date),
-        weekday: weekdayUz[slot.weekday] || String(slot.weekday || ''),
-        startTime: String(slot.startTime || '').slice(0, 10),
-        endTime: String(slot.endTime || '').slice(0, 10)
-      }));
-
-    if (slots.length === 0) {
-      return res.status(400).json({ message: "Dars sanalari noto'g'ri" });
-    }
-
     const gradeLevel = classDoc.grade ? `${classDoc.grade}-sinf` : classNameOf(classDoc);
-    const sanitizedTheme = String(theme || '').trim().slice(0, 600);
+    const sanitizedTheme = String(theme || '').replace(/\u0000/g, '').trim().slice(0, 600);
 
     const slotLines = slots.map((slot, index) => (
       `${index + 1}) Sana: ${slot.date} (${slot.weekday || 'kun'})` +
@@ -703,15 +722,53 @@ exports.generateLessonPlansBulk = async (req, res) => {
       `"lessons" massivida aynan ${slots.length} ta element bo'lsin va tartib yuqoridagi ro'yxat bilan bir xil bo'lsin.`;
 
     const parsed = await generateJsonWithGemini(prompt, 'Gemini teacher bulk lesson plans');
-    const rawLessons = Array.isArray(parsed.lessons) ? parsed.lessons : [];
+    const rawLessons = Array.isArray(parsed?.lessons) ? parsed.lessons : [];
     const clean = (value, max) => String(value ?? '').replace(/\u0000/g, '').trim().slice(0, max);
 
+    // AI sanani almashtirib yuborsa ham reja aynan kerakli kunga tushishi uchun
+    // avval sana bo'yicha, topilmasa tartib bo'yicha moslashtiramiz.
+    const lessonsByDate = new Map();
+    rawLessons.forEach((item) => {
+      if (!item || typeof item !== 'object') return;
+      const date = String(item.date || '').trim().slice(0, 10);
+      if (!isRealDateKey(date)) return;
+      if (!lessonsByDate.has(date)) lessonsByDate.set(date, []);
+      lessonsByDate.get(date).push(item);
+    });
+    const usedLessonIndexes = new Set();
+    const pickLesson = (slot, index) => {
+      const queue = lessonsByDate.get(slot.date);
+      while (queue && queue.length > 0) {
+        const candidate = queue.shift();
+        const candidateIndex = rawLessons.indexOf(candidate);
+        if (candidateIndex >= 0 && !usedLessonIndexes.has(candidateIndex)) {
+          usedLessonIndexes.add(candidateIndex);
+          return candidate;
+        }
+      }
+      const fallback = rawLessons[index];
+      if (fallback && typeof fallback === 'object' && !usedLessonIndexes.has(index)) {
+        usedLessonIndexes.add(index);
+        return fallback;
+      }
+      return {};
+    };
+
     const lessons = slots.map((slot, index) => {
-      const item = rawLessons[index] || {};
+      const item = pickLesson(slot, index);
+      const plan = clean(item.plan, 4000);
+      if (!plan) {
+        // AI bu dars uchun reja bermadi — qatorni chala to'ldirmaymiz,
+        // foydalanuvchi qolganlarini qayta urinish orqali to'ldirishi mumkin.
+        return { date: slot.date, topic: '', plan: '', homework: '' };
+      }
+      const fallbackTopic = sanitizedTheme
+        ? `${sanitizedTheme} (${index + 1}-dars)`
+        : `${subjectEntry.subject.name} darsi`;
       return {
         date: slot.date,
-        topic: clean(item.topic, 300) || (sanitizedTheme ? `${sanitizedTheme} (${index + 1}-dars)` : `${subjectEntry.subject.name} darsi`),
-        plan: clean(item.plan, 4000),
+        topic: clean(item.topic, 300) || fallbackTopic,
+        plan,
         homework: clean(item.homework, 500)
       };
     });
@@ -731,6 +788,12 @@ exports.generateLessonPlansBulk = async (req, res) => {
   }
 };
 
+// ─── POST /ai/teacher/generate-test ───────────────────────────────────────────
+/**
+ * Oylik test savollarini generatsiya qiladi (draft).
+ * Faqat o'qituvchi USHBU sinfda USHBU fanni o'qitsa ruxsat beriladi —
+ * POST /api/tests dagi tekshiruv bilan bir xil qoida.
+ */
 exports.generateTest = async (req, res) => {
   try {
     const {

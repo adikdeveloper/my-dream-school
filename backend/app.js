@@ -113,6 +113,11 @@ app.use('/api/assignments', require('./routes/academic/assignments'));
 app.use('/api/coins', require('./routes/academic/coins'));
 app.use('/api/teacher-reports', require('./routes/academic/teacherReports'));
 app.use('/api/teacher-lesson-plans', require('./routes/academic/teacherLessonPlans'));
+app.use('/api/materials', require('./routes/academic/materials'));
+
+// Routes - Pro imkoniyatlari (faqat Pro tarif uchun)
+app.use('/api/pro/analytics', require('./routes/pro/analytics'));
+app.use('/api/pro/automation', require('./routes/pro/automation'));
 
 // Routes - Scheduling
 app.use('/api/schedule', require('./routes/scheduling/schedule'));

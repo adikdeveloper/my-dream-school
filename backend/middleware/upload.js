@@ -153,3 +153,40 @@ module.exports.getRoleSubdir = getRoleSubdir;
 module.exports.buildProfileImageDataUrl = buildProfileImageDataUrl;
 module.exports.homeworkUpload = homeworkUpload;
 
+
+// Pro materiallar (elektron kitob, video, hujjat) - 10 MB gacha
+const materialsDir = path.join(__dirname, '../uploads/materials');
+if (!fs.existsSync(materialsDir)) {
+  fs.mkdirSync(materialsDir, { recursive: true });
+}
+
+const MATERIAL_ALLOWED_EXT = /\.(pdf|doc|docx|ppt|pptx|xls|xlsx|txt|epub|mobi|rtf|odt|ods|odp|zip|rar|7z|jpg|jpeg|png|gif|webp|mp4|webm|mov|avi|mkv|mp3|wav|ogg|m4a)$/i;
+const MATERIAL_MAX_BYTES = 10 * 1024 * 1024;
+
+const materialStorage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, materialsDir);
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `mat-${uniqueSuffix}${ext}`);
+  }
+});
+
+const materialFileFilter = (req, file, cb) => {
+  if (MATERIAL_ALLOWED_EXT.test(path.extname(file.originalname || ''))) {
+    return cb(null, true);
+  }
+  cb(new Error("Bu fayl turi qo'llab-quvvatlanmaydi. PDF, Word, Excel, PowerPoint, EPUB, rasm, audio yoki video yuklang"));
+};
+
+const materialUpload = multer({
+  storage: materialStorage,
+  limits: { fileSize: MATERIAL_MAX_BYTES },
+  fileFilter: materialFileFilter
+});
+
+module.exports.materialUpload = materialUpload;
+module.exports.materialsDir = materialsDir;
+module.exports.MATERIAL_MAX_BYTES = MATERIAL_MAX_BYTES;

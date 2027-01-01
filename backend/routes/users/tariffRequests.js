@@ -8,6 +8,13 @@ const router = express.Router();
 
 const isValidId = (id) => mongoose.Types.ObjectId.isValid(id);
 
+// Pro tarif paketlari (oy) va naqd to'lov summasi (so'm)
+const PRO_PACKAGE_PRICES = {
+  1: 25000,
+  3: 65000,
+  6: 120000
+};
+
 const normalizePhone = (value) => {
   let digits = String(value || '').replace(/\D/g, '');
   if (!digits) return '';
@@ -55,12 +62,20 @@ router.post('/', auth, async (req, res) => {
       return res.status(400).json({ message: "To'g'ri telefon raqam kiriting" });
     }
 
+    const packageMonths = Number(req.body?.packageMonths || 1);
+    if (!PRO_PACKAGE_PRICES[packageMonths]) {
+      return res.status(400).json({ message: "Paket noto'g'ri. 1, 3 yoki 6 oyni tanlang" });
+    }
+    const amount = PRO_PACKAGE_PRICES[packageMonths];
+
     const note = String(req.body?.note || '').trim().slice(0, 500);
 
     const request = await TariffRequest.create({
       user: req.user._id,
       requestedPlan: 'pro',
       paymentMethod: 'cash',
+      packageMonths,
+      amount,
       phone: `+${phoneDigits}`,
       note
     });
@@ -171,23 +186,28 @@ router.patch('/:id', auth, authorize('admin', 'director'), async (req, res) => {
       return res.status(400).json({ message: "Bu ariza allaqachon ko'rib chiqilgan" });
     }
 
+    let planExpiresAt = null;
     if (action === 'approve') {
+      const months = PRO_PACKAGE_PRICES[updated.packageMonths] ? updated.packageMonths : 1;
+      planExpiresAt = new Date();
+      planExpiresAt.setMonth(planExpiresAt.getMonth() + months);
       await User.findByIdAndUpdate(
         updated.user,
-        { $set: { plan: 'pro', planUpdatedAt: new Date() } },
+        { $set: { plan: 'pro', planUpdatedAt: new Date(), planExpiresAt } },
         { runValidators: true }
       );
     }
 
     const populated = await TariffRequest.findById(updated._id)
-      .populate('user', 'firstName lastName phone role plan profileImage')
+      .populate('user', 'firstName lastName phone role plan profileImage planExpiresAt')
       .populate('reviewedBy', 'firstName lastName role')
       .lean();
 
     res.json({
       message: action === 'approve' ? 'Ariza tasdiqlandi va Pro tarif faollashtirildi' : 'Ariza rad etildi',
       request: populated,
-      plan: action === 'approve' ? 'pro' : undefined
+      plan: action === 'approve' ? 'pro' : undefined,
+      planExpiresAt: action === 'approve' ? planExpiresAt : undefined
     });
   } catch (error) {
     console.error('Review tariff request error:', error);

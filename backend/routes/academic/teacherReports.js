@@ -733,4 +733,8 @@ router.get('/pending', auth, authorize('teacher'), async (req, res) => {
   }
 });
 
+// Boshqa modullar (masalan, Pro avtomatlashtirish) uchun ichki yordamchilar
+router.buildReportData = buildReportData;
+router.getTeacherReportScope = getTeacherReportScope;
+
 module.exports = router;

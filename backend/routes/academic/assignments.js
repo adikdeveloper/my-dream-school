@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const Assignment = require('../../models/academic/Assignment');
 const Class = require('../../models/academic/Class');
@@ -6,6 +7,7 @@ const PushNotification = require('../../models/communication/PushNotification');
 const Coin = require('../../models/academic/Coin');
 const { homeworkUpload } = require('../../middleware/upload');
 const { auth, authorize } = require('../../middleware/auth');
+const { isActiveProUser } = require('../../middleware/pro');
 const { requirePermission } = require('../../middleware/permissions');
 const { body, param, query, validationResult } = require('express-validator');
 const rateLimit = require('express-rate-limit');
@@ -139,7 +141,8 @@ router.post('/',
     body('subject').isMongoId().withMessage('Noto\'g\'ri fan ID'),
     body('classId').isMongoId().withMessage('Noto\'g\'ri sinf ID'),
     body('dueDate').isISO8601().withMessage('Noto\'g\'ri sana formati'),
-    body('maxScore').optional().isFloat({ min: 0, max: 100, gt: 0 }).withMessage('Maksimal ball 0 dan katta va 100 dan kichik bo\'lishi kerak (masalan: 0.5, 5, 10)')
+    body('maxScore').optional().isFloat({ min: 0, max: 100, gt: 0 }).withMessage('Maksimal ball 0 dan katta va 100 dan kichik bo\'lishi kerak (masalan: 0.5, 5, 10)'),
+    body('repeatWeeks').optional().isInt({ min: 0, max: 8 }).withMessage("Takrorlash 0 dan 8 haftagacha bo'lishi kerak")
   ],
   async (req, res) => {
     try {
@@ -149,6 +152,15 @@ router.post('/',
       }
 
       let { title, description, subject, classId, dueDate, maxScore } = req.body;
+      const repeatWeeks = Math.min(Math.max(parseInt(req.body.repeatWeeks, 10) || 0, 0), 8);
+
+      // Takrorlanuvchi topshiriqlar — faqat Pro tarif uchun
+      if (repeatWeeks > 0 && !isActiveProUser(req.user)) {
+        return res.status(403).json({
+          message: "Takrorlanuvchi topshiriqlar faqat Pro tarif uchun. Tariflar bo'limida Pro ga ariza qoldiring.",
+          code: 'PRO_REQUIRED'
+        });
+      }
 
       // Sanitize inputs to prevent XSS
       title = sanitizeHtml(title);
@@ -167,6 +179,7 @@ router.post('/',
         status: 'pending'
       }));
 
+      const recurrenceGroup = repeatWeeks > 0 ? new mongoose.Types.ObjectId() : null;
       const assignment = new Assignment({
         title,
         description,
@@ -175,17 +188,46 @@ router.post('/',
         teacher: req.user._id,
         dueDate,
         maxScore: maxScore || 100,
-        submissions
+        submissions,
+        recurrenceGroup,
+        repeatIndex: 0
       });
 
       await assignment.save();
+
+      // Har hafta uchun nusxa yaratamiz (o'sha sinf o'quvchilari bilan)
+      if (repeatWeeks > 0) {
+        const baseDue = new Date(dueDate).getTime();
+        const copies = [];
+        for (let i = 1; i <= repeatWeeks; i += 1) {
+          copies.push({
+            title,
+            description,
+            subject,
+            class: classId,
+            teacher: req.user._id,
+            dueDate: new Date(baseDue + i * 7 * 24 * 60 * 60 * 1000),
+            maxScore: maxScore || 100,
+            submissions: classData.students.map(student => ({
+              student: student._id,
+              status: 'pending'
+            })),
+            recurrenceGroup,
+            repeatIndex: i
+          });
+        }
+        await Assignment.insertMany(copies);
+      }
 
       const populatedAssignment = await Assignment.findById(assignment._id)
         .populate('class', 'name')
         .populate('subject', 'name')
         .populate('submissions.student', 'firstName lastName studentId');
 
-      res.status(201).json(populatedAssignment);
+      res.status(201).json({
+        ...populatedAssignment.toObject(),
+        recurringCount: repeatWeeks
+      });
     } catch (error) {
       res.status(500).json({ message: 'Vazifa yaratishda xatolik yuz berdi' });
     }

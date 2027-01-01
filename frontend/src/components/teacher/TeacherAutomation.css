@@ -1,0 +1,669 @@
+.tau-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tau-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.tau-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 0 5px;
+  color: #b98625;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tau-title {
+  margin: 0;
+  color: #0b1f3a;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+}
+
+.tau-subtitle {
+  margin: 6px 0 0;
+  max-width: 640px;
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tau-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 13px;
+  border: 1px solid #d0d5dd;
+  border-radius: 9px;
+  background: #fff;
+  color: #344054;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tau-refresh:hover:not(:disabled) {
+  background: #f9fafb;
+}
+
+.tau-refresh:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.tau-alert {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid #cfe0ff;
+  border-radius: 10px;
+  background: #f3f8ff;
+  color: #1d4f9a;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.tau-alert.is-success {
+  border-color: #b7e4cd;
+  background: #eefaf4;
+  color: #167a51;
+}
+
+.tau-alert.is-error {
+  border-color: #fecdca;
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.tau-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.tau-card {
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  min-width: 0;
+}
+
+.tau-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.tau-card-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: #0b1f3a;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.tau-card-head h2 svg {
+  color: #b98625;
+}
+
+.tau-card-head p {
+  margin: 3px 0 0;
+  color: #98a2b3;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.tau-head-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.tau-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: #f2f4f7;
+  color: #475467;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tau-badge.is-danger {
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.tau-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 34px 12px;
+  color: #667085;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.tau-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid #e4e7ec;
+  border-top-color: #b98625;
+  border-radius: 50%;
+  animation: tau-spin 0.8s linear infinite;
+}
+
+@keyframes tau-spin {
+  to { transform: rotate(360deg); }
+}
+
+.tau-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 14px;
+  border: 1px dashed #d0d5dd;
+  border-radius: 11px;
+  background: #fbfcfd;
+}
+
+.tau-empty.is-success {
+  border-color: #b7e4cd;
+  background: #f2fbf7;
+}
+
+.tau-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #fdf4e2;
+  color: #b98625;
+}
+
+.tau-empty-icon.is-green {
+  background: #e9f7f0;
+  color: #1f9d68;
+}
+
+.tau-empty div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tau-empty strong {
+  color: #0b1f3a;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.tau-empty span {
+  color: #667085;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+/* ---------- Reminders ---------- */
+.tau-reminder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tau-reminder {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px;
+  border: 1px solid #eef0f3;
+  border-left: 3px solid #98a2b3;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.tau-reminder.is-danger { border-left-color: #d92d20; background: #fffbfa; }
+.tau-reminder.is-warning { border-left-color: #d97706; background: #fffdf8; }
+.tau-reminder.is-info { border-left-color: #2f6fdb; background: #f9fbff; }
+
+.tau-reminder-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: #f2f4f7;
+  color: #475467;
+}
+
+.tau-reminder.is-danger .tau-reminder-icon { background: #fef3f2; color: #b42318; }
+.tau-reminder.is-warning .tau-reminder-icon { background: #fff4e5; color: #b54708; }
+.tau-reminder.is-info .tau-reminder-icon { background: #eaf1fd; color: #2f6fdb; }
+
+.tau-reminder-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.tau-reminder-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 3px;
+}
+
+.tau-reminder-category {
+  color: #98a2b3;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.tau-reminder-count {
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: #f2f4f7;
+  color: #475467;
+  font-size: 8px;
+  font-weight: 800;
+}
+
+.tau-reminder-body strong {
+  display: block;
+  color: #0b1f3a;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.tau-reminder-body p {
+  margin: 3px 0 0;
+  color: #667085;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.tau-reminder-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  color: #1d4f9a;
+  font-size: 10px;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.tau-reminder-link:hover {
+  text-decoration: underline;
+}
+
+/* ---------- Reports ---------- */
+.tau-month-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tau-month-nav strong {
+  min-width: 102px;
+  color: #101828;
+  font-size: 11px;
+  font-weight: 750;
+  text-align: center;
+}
+
+.tau-month-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #e5e7eb;
+  border-radius: 7px;
+  background: #fff;
+  color: #475467;
+  cursor: pointer;
+}
+
+.tau-month-btn:hover {
+  background: #f9fafb;
+}
+
+.tau-chevron-left {
+  display: inline-flex;
+  transform: rotate(90deg);
+}
+
+.tau-chevron-right {
+  display: inline-flex;
+  transform: rotate(-90deg);
+}
+
+.tau-report-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.tau-report-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 9px;
+  border: 1px solid #eef0f3;
+  border-radius: 9px;
+  background: #fbfcfd;
+}
+
+.tau-report-stat-value {
+  color: #0b1f3a;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.tau-report-stat-label {
+  color: #98a2b3;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.tau-report-stat.is-green { border-color: #c9ead9; background: #f3fbf7; }
+.tau-report-stat.is-green .tau-report-stat-value { color: #167a51; }
+.tau-report-stat.is-blue { border-color: #cfe0ff; background: #f5f9ff; }
+.tau-report-stat.is-blue .tau-report-stat-value { color: #2559b8; }
+.tau-report-stat.is-orange { border-color: #fbd5a5; background: #fffaf3; }
+.tau-report-stat.is-orange .tau-report-stat-value { color: #b54708; }
+
+.tau-report-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tau-report-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding: 9px 10px;
+  border: 1px solid #eef0f3;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.tau-report-class {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 130px;
+}
+
+.tau-report-class strong {
+  color: #0b1f3a;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.tau-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  font-size: 8.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tau-status.is-submitted { background: #e9f7f0; color: #167a51; }
+.tau-status.is-draft { background: #eaf1fd; color: #2559b8; }
+.tau-status.is-none { background: #fff4e5; color: #b54708; }
+
+.tau-report-meta {
+  color: #98a2b3;
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tau-row-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 7px;
+  background: #fff;
+  color: #667085;
+  font-size: 9.5px;
+  font-weight: 750;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tau-row-btn.is-primary {
+  border-color: #e3c17a;
+  background: #fffaf0;
+  color: #8a5a0f;
+}
+
+.tau-row-btn.is-primary:hover:not(:disabled) {
+  border-color: #d9a441;
+  background: #fff4dc;
+}
+
+.tau-row-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.tau-report-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 11px;
+  padding-top: 11px;
+  border-top: 1px solid #f2f4f7;
+}
+
+.tau-auto-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #d9a441, #b98625);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 5px 12px rgba(185, 134, 37, 0.24);
+}
+
+.tau-auto-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #c89533, #a6791f);
+}
+
+.tau-auto-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.tau-report-hint {
+  flex: 1;
+  min-width: 180px;
+  color: #98a2b3;
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.tau-result {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.tau-result-block {
+  padding: 9px 11px;
+  border: 1px solid #eef0f3;
+  border-radius: 9px;
+  background: #fbfcfd;
+}
+
+.tau-result-block.is-success {
+  border-color: #b7e4cd;
+  background: #f2fbf7;
+}
+
+.tau-result-block.is-skipped {
+  border-color: #fbd5a5;
+  background: #fffaf3;
+}
+
+.tau-result-block strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #344054;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.tau-result-block ul {
+  margin: 5px 0 0;
+  padding-left: 17px;
+  color: #475467;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+/* ---------- Repeating assignments ---------- */
+.tau-repeat-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  border-color: #ecd6a8;
+  background: linear-gradient(135deg, #fffdf8, #fff9ee);
+}
+
+.tau-repeat-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.tau-repeat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #f8efdc;
+  color: #b98625;
+}
+
+.tau-repeat-body h2 {
+  margin: 0;
+  color: #0b1f3a;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.tau-repeat-body p {
+  margin: 3px 0 0;
+  max-width: 640px;
+  color: #667085;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.tau-repeat-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9px;
+  background: #fff;
+  border: 1px solid #e3c17a;
+  color: #8a5a0f;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tau-repeat-link:hover {
+  background: #fff4dc;
+}
+
+@media (max-width: 1050px) {
+  .tau-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .tau-report-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tau-repeat-card {
+    align-items: flex-start;
+  }
+}

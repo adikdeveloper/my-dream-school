@@ -1,0 +1,46 @@
+.pro-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(7, 22, 43, 0.55);
+  backdrop-filter: blur(2px);
+  overflow-y: auto;
+}
+
+.pro-modal-dialog {
+  position: relative;
+  width: 100%;
+  max-width: 640px;
+  margin: auto;
+}
+
+.pro-modal-dialog .pro-gate {
+  margin: 0;
+  max-width: none;
+}
+
+.pro-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #e5e7eb;
+  border-radius: 9px;
+  background: #fff;
+  color: #475467;
+  cursor: pointer;
+}
+
+.pro-modal-close:hover {
+  background: #f9fafb;
+  color: #101828;
+}

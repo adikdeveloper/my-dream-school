@@ -3,9 +3,10 @@ import { useAuth } from '../../context/AuthContext';
 import apiService from '../../services/apiService';
 import authService from '../../services/authService';
 import { formatUzLongDate } from '../../utils/uzDate';
-import { PRO_PLAN_PRICE_LABEL, PRO_PLAN_PERIOD_LABEL } from '../../utils/tariff';
+import { PRO_PLAN_PRICE_LABEL, PRO_PACKAGES, getProPackage } from '../../utils/tariff';
 import TeacherUiIcon from './TeacherUiIcon';
 import './TeacherTariffs.css';
+import './ProAvatar.css';
 
 const PLANS = [
   {
@@ -29,23 +30,56 @@ const PLANS = [
     recommended: true,
     tagline: "AI yordamida vaqtni tejang va sifatni oshiring",
     price: PRO_PLAN_PRICE_LABEL,
-    period: PRO_PLAN_PERIOD_LABEL,
+    period: '/ oy',
     icon: 'sparkle',
     features: [
-      'AI yordamchi: suhbat va baholar tahlili',
-      'AI orqali dars jadvalini yaratish',
-      'AI orqali testlar yaratish',
-      'AI orqali dars rejasini tayyorlash',
-      "Hisobotlarni AI to'liq tayyorlab beradi",
-      'Chat va profilda Pro belgisi',
-      'Free tarifdagi barcha imkoniyatlar'
+      "Chuqur analitika: o'sish dinamikasi, «xavf guruhi», davomat va baho bog'liqligi, sinflar qiyosi, AI tavsiyalar",
+      "AI dars rejasi: kunlarga avtomatik to'ldirish va Word/PDF/Excel eksport",
+      'AI yordamchi: suhbat, baholar tahlili, dars jadvali va testlar',
+      "Avtomatlashtirish: avtomatik oylik hisobotlar, aqlli eslatmalar va takrorlanuvchi topshiriqlar",
+      "Materiallar: 10 MB gacha elektron kitob, video va o'quv fayllarini yuklash",
+      'Chat va profilda Pro belgisi, maxsus avatar ramkasi',
+      "Ustuvor texnik yordam va yangi funksiyalarga erta kirish",
+      "Free tarifdagi barcha imkoniyatlar"
     ]
   }
 ];
 
+const PackagePicker = ({ value, onChange, disabled = false }) => {
+  const selected = getProPackage(value);
+  return (
+    <div className="tariff-packages">
+      <span className="tariff-packages-label">To'lov paketi</span>
+      <div className="tariff-packages-grid">
+        {PRO_PACKAGES.map((pkg) => (
+          <button
+            key={pkg.months}
+            type="button"
+            className={`tariff-package ${selected.months === pkg.months ? 'is-active' : ''}`}
+            onClick={() => onChange(pkg.months)}
+            disabled={disabled}
+            aria-pressed={selected.months === pkg.months}
+          >
+            <strong>{pkg.label}</strong>
+            <small>
+              {pkg.priceLabel}{pkg.discountPercent > 0 ? ` · -${pkg.discountPercent}%` : ''}
+            </small>
+          </button>
+        ))}
+      </div>
+      {selected.months > 1 && (
+        <span className="tariff-package-note">
+          {selected.savingLabel} • oyiga {selected.perMonthLabel}
+        </span>
+      )}
+    </div>
+  );
+};
+
 const TeacherTariffs = () => {
   const { user, updateUser } = useAuth();
   const currentPlan = user?.plan === 'pro' ? 'pro' : 'free';
+  const currentPlanExpiresAt = currentPlan === 'pro' && user?.planExpiresAt ? new Date(user.planExpiresAt) : null;
 
   const [switching, setSwitching] = useState('');
   const [error, setError] = useState('');
@@ -55,11 +89,19 @@ const TeacherTariffs = () => {
   const [cancellingId, setCancellingId] = useState('');
   const [showRequestModal, setShowRequestModal] = useState(false);
   const [requestForm, setRequestForm] = useState({ phone: '', note: '' });
+  const [packageMonths, setPackageMonths] = useState(1);
   const [submittingRequest, setSubmittingRequest] = useState(false);
   const [requestError, setRequestError] = useState('');
 
   const pendingRequest = requests.find((r) => r.status === 'pending') || null;
   const latestRequest = requests[0] || null;
+  const pendingPackage = pendingRequest ? getProPackage(pendingRequest.packageMonths) : null;
+  const activePackage = getProPackage(packageMonths);
+  const cardPackageMonths = currentPlan !== 'pro' && pendingPackage ? pendingPackage.months : packageMonths;
+  const cardPackage = getProPackage(cardPackageMonths);
+  const packageSummary = PRO_PACKAGES.map((pkg) => `${pkg.label} — ${pkg.priceLabel}`).join(', ');
+
+  const formatPackagePeriod = (pkg) => (pkg.months === 1 ? '/ oy' : `/ ${pkg.months} oy`);
 
   const loadRequests = useCallback(async () => {
     try {
@@ -84,8 +126,10 @@ const TeacherTariffs = () => {
       .then((fresh) => {
         if (!active || !fresh) return;
         const freshPlan = fresh.plan === 'pro' ? 'pro' : 'free';
-        if (freshPlan !== currentPlan) {
-          updateUser({ ...(user || {}), ...fresh, plan: freshPlan });
+        const freshExpiry = freshPlan === 'pro' ? (fresh.planExpiresAt || null) : null;
+        const currentExpiry = currentPlan === 'pro' ? (user?.planExpiresAt || null) : null;
+        if (freshPlan !== currentPlan || freshExpiry !== currentExpiry) {
+          updateUser({ ...(user || {}), ...fresh, plan: freshPlan, planExpiresAt: freshExpiry });
         }
       })
       .catch(() => {});
@@ -135,7 +179,11 @@ const TeacherTariffs = () => {
     setError('');
     setSuccess('');
     try {
-      const data = await apiService.createTariffRequest({ phone, note: requestForm.note.trim() });
+      const data = await apiService.createTariffRequest({
+        phone,
+        note: requestForm.note.trim(),
+        packageMonths
+      });
       const created = data?.request;
       if (created) {
         setRequests((prev) => [created, ...prev.filter((r) => String(r._id) !== String(created._id))]);
@@ -143,7 +191,10 @@ const TeacherTariffs = () => {
         loadRequests();
       }
       setShowRequestModal(false);
-      setSuccess("Arizangiz yuborildi. Direktor naqd to'lovni tasdiqlagach Pro tarif faollashadi.");
+      setSuccess(
+        `Arizangiz yuborildi (${activePackage.label} — ${activePackage.priceLabel}). ` +
+        "Direktor naqd to'lovni tasdiqlagach Pro tarif faollashadi."
+      );
     } catch (err) {
       const status = err?.response?.status;
       const message = err?.response?.data?.message || "Arizani yuborishda xatolik yuz berdi";
@@ -185,7 +236,11 @@ const TeacherTariffs = () => {
     try {
       const data = await apiService.updateMyPlan('free');
       const nextPlan = data?.plan === 'pro' ? 'pro' : 'free';
-      updateUser({ ...(user || {}), plan: nextPlan });
+      updateUser({
+        ...(user || {}),
+        plan: nextPlan,
+        planExpiresAt: nextPlan === 'pro' ? (data?.planExpiresAt || user?.planExpiresAt || null) : null
+      });
       setSuccess("Tarifingiz Free ga o'zgartirildi.");
     } catch (err) {
       setError(err?.response?.data?.message || "Tarifni o'zgartirishda xatolik yuz berdi");
@@ -211,6 +266,11 @@ const TeacherTariffs = () => {
           <div>
             <span className="tariffs-current-label">Joriy tarifingiz</span>
             <strong className="tariffs-current-name">{currentPlan === 'pro' ? 'Pro' : 'Free'}</strong>
+            {currentPlanExpiresAt && !Number.isNaN(currentPlanExpiresAt.getTime()) && (
+              <span className="tariffs-current-expiry">
+                {formatUzLongDate(currentPlanExpiresAt, { year: true })} gacha
+              </span>
+            )}
           </div>
         </div>
       </header>
@@ -226,7 +286,7 @@ const TeacherTariffs = () => {
         </div>
       )}
 
-      {currentPlan !== 'pro' && pendingRequest && (
+      {currentPlan !== 'pro' && pendingRequest && pendingPackage && (
         <div className="tariff-request-banner is-pending">
           <span className="tariff-request-banner-icon">
             <TeacherUiIcon name="clock" size={18} />
@@ -237,7 +297,8 @@ const TeacherTariffs = () => {
               {pendingRequest.createdAt
                 ? `${formatUzLongDate(pendingRequest.createdAt, { year: true })} da yuborilgan`
                 : 'Yuborilgan'}
-              {' • '}To'lov: {PRO_PLAN_PRICE_LABEL} / oy, naqd pul. Direktor tasdiqlagach Pro tarif faollashadi.
+              {' • '}Paket: {pendingPackage.label} — {pendingPackage.priceLabel}, naqd pul. Direktor tasdiqlagach
+              Pro tarif faollashadi.
             </span>
           </div>
           <button
@@ -275,6 +336,9 @@ const TeacherTariffs = () => {
             ? (requestsLoading && currentPlan !== 'pro') || submittingRequest || proPending
             : switching === 'free';
           const buttonDisabled = isCurrent || isBusy || (isPro ? Boolean(switching) : false);
+          const displayPrice = isPro ? cardPackage.priceLabel : plan.price;
+          const displayPeriod = isPro ? formatPackagePeriod(cardPackage) : plan.period;
+          const packagePickerDisabled = isPro && (currentPlan === 'pro' || proPending || submittingRequest);
 
           let buttonContent;
           if (isCurrent) {
@@ -322,9 +386,17 @@ const TeacherTariffs = () => {
               </div>
 
               <div className="tariff-price-row">
-                <span className="tariff-price">{plan.price}</span>
-                <span className="tariff-period">{plan.period}</span>
+                <span className="tariff-price">{displayPrice}</span>
+                <span className="tariff-period">{displayPeriod}</span>
               </div>
+
+              {isPro && (
+                <PackagePicker
+                  value={cardPackageMonths}
+                  onChange={setPackageMonths}
+                  disabled={packagePickerDisabled}
+                />
+              )}
 
               <ul className="tariff-features">
                 {plan.features.map((feature) => (
@@ -341,7 +413,8 @@ const TeacherTariffs = () => {
                 <div className="tariff-cash-note">
                   <TeacherUiIcon name="salary" size={15} />
                   <span>
-                    To'lov faqat naqd pul orqali — {PRO_PLAN_PRICE_LABEL} / oy. Arizani direktor tasdiqlaydi
+                    To'lov faqat naqd pul orqali — {cardPackage.priceLabel} ({cardPackage.label}). Arizani direktor
+                    tasdiqlaydi
                   </span>
                 </div>
               )}
@@ -359,10 +432,46 @@ const TeacherTariffs = () => {
         })}
       </div>
 
+      <div className="tariffs-perks-section">
+        <p className="tariffs-eyebrow">Pro imtiyozlari</p>
+        <div className="tariffs-perks">
+          <div className="tariffs-perk">
+            <span className="tariffs-perk-icon"><TeacherUiIcon name="star" size={17} /></span>
+            <div>
+              <strong>PRO belgisi</strong>
+              <span>Chat, profil va ro'yxatlarda Pro belgisi ko'rinadi.</span>
+            </div>
+          </div>
+          <div className="tariffs-perk">
+            <span className="tariffs-perk-frame">
+              {((user?.firstName?.trim()?.charAt(0) || 'O') + (user?.lastName?.trim()?.charAt(0) || '')).toUpperCase()}
+            </span>
+            <div>
+              <strong>Maxsus avatar ramkasi</strong>
+              <span>Pro foydalanuvchilar uchun oltin avatar ramkasi.</span>
+            </div>
+          </div>
+          <div className="tariffs-perk">
+            <span className="tariffs-perk-icon"><TeacherUiIcon name="chat" size={17} /></span>
+            <div>
+              <strong>Ustuvor texnik yordam</strong>
+              <span>Savollaringiz navbatsiz, birinchi darajada ko'rib chiqiladi.</span>
+            </div>
+          </div>
+          <div className="tariffs-perk">
+            <span className="tariffs-perk-icon"><TeacherUiIcon name="sparkle" size={17} /></span>
+            <div>
+              <strong>Yangi funksiyalarga erta kirish</strong>
+              <span>Yangi imkoniyatlar birinchi bo'lib Pro foydalanuvchilarga ochiladi.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="tariffs-note">
         <span className="tariffs-note-icon"><TeacherUiIcon name="info" size={17} /></span>
         <span>
-          Pro tarif — {PRO_PLAN_PRICE_LABEL} / oy. To'lov faqat naqd pul orqali qabul qilinadi. Pro tarif uchun
+          Pro tarif paketlari: {packageSummary}. To'lov faqat naqd pul orqali qabul qilinadi. Pro tarif uchun
           ariza qoldirasiz, u direktor dashboardida tasdiqlangach profilingizda Pro tarif saqlanadi. Onlayn to'lov
           tizimi mavjud emas.
         </span>
@@ -398,18 +507,25 @@ const TeacherTariffs = () => {
             </div>
 
             <p className="tariff-modal-desc">
-              Ariza direktor paneliga yuboriladi. Pro tarif narxi — {PRO_PLAN_PRICE_LABEL} / oy. To'lov faqat naqd
-              pul orqali qabul qilinadi va direktor tasdiqlagach profilingizda Pro tarif faollashadi.
+              Ariza direktor paneliga yuboriladi. Tanlangan paket: {activePackage.label} — {activePackage.priceLabel}.
+              To'lov faqat naqd pul orqali qabul qilinadi va direktor tasdiqlagach profilingizda Pro tarif
+              faollashadi.
             </p>
+
+            <PackagePicker
+              value={packageMonths}
+              onChange={setPackageMonths}
+              disabled={submittingRequest}
+            />
 
             <div className="tariff-payment-box">
               <span className="tariff-payment-icon">
                 <TeacherUiIcon name="salary" size={19} />
               </span>
               <div className="tariff-payment-info">
-                <span>Pro tarif narxi</span>
+                <span>Pro tarif — {activePackage.label}</span>
                 <strong>
-                  {PRO_PLAN_PRICE_LABEL} <small>{PRO_PLAN_PERIOD_LABEL}</small>
+                  {activePackage.priceLabel} <small>{formatPackagePeriod(activePackage)}</small>
                 </strong>
               </div>
               <span className="tariff-payment-tag">Naqd pul</span>

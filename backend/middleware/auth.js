@@ -22,6 +22,13 @@ const auth = async (req, res, next) => {
       return res.status(401).json({ message: 'Invalid token or user not active.' });
     }
 
+    // Pro tarif muddati tugagan bo'lsa, avtomatik Free ga o'tamiz
+    if (user.plan === 'pro' && user.planExpiresAt && new Date(user.planExpiresAt).getTime() <= Date.now()) {
+      user.plan = 'free';
+      user.planExpiresAt = null;
+      User.updateOne({ _id: user._id }, { $set: { plan: 'free', planExpiresAt: null } }).catch(() => {});
+    }
+
     req.user = user;
     next();
   } catch (error) {

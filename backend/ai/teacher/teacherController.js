@@ -630,6 +630,107 @@ exports.generateLessonPlan = async (req, res) => {
  * Faqat o'qituvchi USHBU sinfda USHBU fanni o'qitsa ruxsat beriladi —
  * POST /api/tests dagi tekshiruv bilan bir xil qoida.
  */
+// ─── POST /ai/teacher/generate-lesson-plans (Pro) ───────────────────────────────
+/**
+ * Bir nechta dars slotlari (kunlar) uchun mavzu va dars rejasini bir marta
+ * so'rovda avtomatik to'ldiradi. Faqat o'qituvchi o'zi o'qitadigan fan uchun.
+ */
+exports.generateLessonPlansBulk = async (req, res) => {
+  try {
+    const { classId, subjectId, slots: rawSlots, theme = '' } = req.body || {};
+
+    if (!classId || !subjectId) {
+      return res.status(400).json({ message: 'Sinf va fanni tanlang' });
+    }
+    if (!Array.isArray(rawSlots) || rawSlots.length === 0) {
+      return res.status(400).json({ message: "To'ldiriladigan darslar topilmadi" });
+    }
+
+    const classDoc = await loadScopedClass(req.user._id, classId);
+    if (!classDoc) {
+      return res.status(403).json({ message: 'Bu sinf sizga biriktirilmagan' });
+    }
+
+    const tid = String(req.user._id);
+    const subjectEntry = (classDoc.subjects || []).find(
+      s => s.subject && String(s.subject._id) === String(subjectId) &&
+           String(s.teacher?._id || s.teacher) === tid
+    );
+    if (!subjectEntry) {
+      return res.status(403).json({ message: "Siz bu sinfda ushbu fanni o'qitmaysiz" });
+    }
+
+    const weekdayUz = {
+      Monday: 'Dushanba', Tuesday: 'Seshanba', Wednesday: 'Chorshanba',
+      Thursday: 'Payshanba', Friday: 'Juma', Saturday: 'Shanba', Sunday: 'Yakshanba'
+    };
+    const slots = rawSlots
+      .filter((slot) => slot && /^\d{4}-\d{2}-\d{2}$/.test(String(slot.date || '')))
+      .slice(0, 20)
+      .map((slot) => ({
+        date: String(slot.date),
+        weekday: weekdayUz[slot.weekday] || String(slot.weekday || ''),
+        startTime: String(slot.startTime || '').slice(0, 10),
+        endTime: String(slot.endTime || '').slice(0, 10)
+      }));
+
+    if (slots.length === 0) {
+      return res.status(400).json({ message: "Dars sanalari noto'g'ri" });
+    }
+
+    const gradeLevel = classDoc.grade ? `${classDoc.grade}-sinf` : classNameOf(classDoc);
+    const sanitizedTheme = String(theme || '').trim().slice(0, 600);
+
+    const slotLines = slots.map((slot, index) => (
+      `${index + 1}) Sana: ${slot.date} (${slot.weekday || 'kun'})` +
+      `${slot.startTime ? `, vaqt: ${slot.startTime}${slot.endTime ? `-${slot.endTime}` : ''}` : ''}`
+    )).join('\n');
+
+    const prompt =
+      `Sen tajribali metodist-o'qituvchisan. O'zbekiston maktab dasturi asosida ` +
+      `bir oylik dars rejalarini kunlar bo'yicha ketma-ketlikda tuzasan.\n\n` +
+      `Fan: ${subjectEntry.subject.name}\n` +
+      `Sinf: ${gradeLevel} (${(classDoc.students || []).filter(s => s.isActive !== false).length} o'quvchi)\n` +
+      (sanitizedTheme ? `Oylik mavzu/yo'nalish: ${sanitizedTheme}\n` : '') +
+      `Quyidagi ${slots.length} ta dars sanasi uchun rejalar kerak:\n${slotLines}\n\n` +
+      `Talablar:\n` +
+      `- Har bir dars uchun mavzu oldingi darslar bilan mantiqiy ketma-ketlikda bo'lsin.\n` +
+      `- Har bir dars rejasi qisqa, ammo to'liq bo'lsin: maqsad, dars bosqichlari (daqiqalar bilan), topshiriq va kutilayotgan natija.\n` +
+      `- Uyga vazifa aniq va o'sha mavzuga oid bo'lsin.\n` +
+      `- Faqat o'zbek tilida yoz, ortiqcha bezak belgilarisiz.\n\n` +
+      `FAQAT quyidagi JSON formatida javob qaytar, boshqa matn yozma:\n` +
+      `{"lessons":[{"date":"YYYY-MM-DD","topic":"Mavzu","plan":"Dars rejasi matni","homework":"Uyga vazifa"}]}\n` +
+      `"lessons" massivida aynan ${slots.length} ta element bo'lsin va tartib yuqoridagi ro'yxat bilan bir xil bo'lsin.`;
+
+    const parsed = await generateJsonWithGemini(prompt, 'Gemini teacher bulk lesson plans');
+    const rawLessons = Array.isArray(parsed.lessons) ? parsed.lessons : [];
+    const clean = (value, max) => String(value ?? '').replace(/\u0000/g, '').trim().slice(0, max);
+
+    const lessons = slots.map((slot, index) => {
+      const item = rawLessons[index] || {};
+      return {
+        date: slot.date,
+        topic: clean(item.topic, 300) || (sanitizedTheme ? `${sanitizedTheme} (${index + 1}-dars)` : `${subjectEntry.subject.name} darsi`),
+        plan: clean(item.plan, 4000),
+        homework: clean(item.homework, 500)
+      };
+    });
+
+    if (lessons.every((lesson) => !lesson.plan)) {
+      return res.status(500).json({ message: "AI dars rejalarini yarata olmadi. Qayta urinib ko'ring." });
+    }
+
+    res.json({
+      lessons,
+      subjectName: subjectEntry.subject.name,
+      className: classNameOf(classDoc),
+      theme: sanitizedTheme
+    });
+  } catch (error) {
+    sendAiError(res, error, 'Teacher AI bulk lesson plans error:');
+  }
+};
+
 exports.generateTest = async (req, res) => {
   try {
     const {

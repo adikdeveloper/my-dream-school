@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import apiService from '../../services/apiService';
 import { formatUzLongDate, formatUzShortDate } from '../../utils/uzDate';
 import TeacherUiIcon from '../teacher/TeacherUiIcon';
+import '../teacher/ProAvatar.css';
 import './ChatLayout.css';
 
 const POLL_INTERVAL_MS = 4000;
@@ -88,7 +89,7 @@ const ROOM_ICONS = {
   custom_group: 'users'
 };
 
-const RoomAvatar = ({ room, displayName, displayAvatar, size }) => {
+const RoomAvatar = ({ room, displayName, displayAvatar, size, isPro = false }) => {
   const apiHost = (process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api').replace(/\/api$/, '');
   const style = {};
   let initials = '?';
@@ -101,8 +102,9 @@ const RoomAvatar = ({ room, displayName, displayAvatar, size }) => {
   const groupIcon = room.type !== 'private' ? ROOM_ICONS[room.type] || 'users' : null;
   return (
     <div
-      className={`chat-room-avatar ${room.type}`}
+      className={`chat-room-avatar ${room.type} ${isPro ? 'is-pro' : ''}`}
       style={{ ...style, width: size, height: size, minWidth: size }}
+      title={isPro ? 'Pro foydalanuvchi — maxsus avatar ramkasi' : undefined}
     >
       {!displayAvatar && (groupIcon
         ? <TeacherUiIcon name={groupIcon} size={Math.max(15, Math.round((size || 44) * 0.42))} />
@@ -122,7 +124,12 @@ const RoomItem = ({ room, active, onClick, currentUserId }) => {
     : ROOM_TYPE_LABEL[room.type] || '';
   return (
     <div className={`chat-room-item ${active ? 'active' : ''}`} onClick={onClick}>
-      <RoomAvatar room={room} displayName={room.displayName} displayAvatar={room.displayAvatar} />
+      <RoomAvatar
+        room={room}
+        displayName={room.displayName}
+        displayAvatar={room.displayAvatar}
+        isPro={room.type === 'private' && privatePlan === 'pro'}
+      />
       <div className="chat-room-info">
         <div className="chat-room-name-row">
           <span className="chat-room-name">{room.displayName || room.name}</span>
@@ -189,7 +196,10 @@ const NewChatModal = ({ onClose, onPick }) => {
           )}
           {!loading && filtered.map((c) => (
             <div key={c._id} className="chat-contact-row" onClick={() => onPick(c)}>
-              <div className="chat-room-avatar" style={{ width: 40, height: 40, minWidth: 40, fontSize: '.875rem' }}>
+              <div
+                className={`chat-room-avatar ${c.plan === 'pro' ? 'is-pro' : ''}`}
+                style={{ width: 40, height: 40, minWidth: 40, fontSize: '.875rem' }}
+              >
                 {getInitials(c.firstName, c.lastName)}
               </div>
               <div className="chat-contact-info">
@@ -288,7 +298,10 @@ const MessageBubble = ({ message, prevMessage, currentUserId, onReply, onEdit, o
   return (
     <div className={`chat-msg ${isOwn ? 'own' : ''}`}>
       {!isOwn && roomType !== 'private' && (
-        <div className="chat-msg-avatar" style={sender.profileImage ? { backgroundImage: `url(${apiHost}${sender.profileImage})` } : undefined}>
+        <div
+          className={`chat-msg-avatar ${sender.plan === 'pro' ? 'is-pro' : ''}`}
+          style={sender.profileImage ? { backgroundImage: `url(${apiHost}${sender.profileImage})` } : undefined}
+        >
           {!sender.profileImage && getInitials(sender.firstName, sender.lastName)}
         </div>
       )}
@@ -726,7 +739,12 @@ const ChatPage = () => {
               <button className="chat-back-btn" onClick={() => setMobileOpenRoom(false)} aria-label="Orqaga">
                 <TeacherUiIcon name="back" size={20} />
               </button>
-              <RoomAvatar room={activeRoom} displayName={activeRoom.displayName} displayAvatar={activeRoom.displayAvatar} />
+              <RoomAvatar
+                room={activeRoom}
+                displayName={activeRoom.displayName}
+                displayAvatar={activeRoom.displayAvatar}
+                isPro={activeRoom.type === 'private' && activePrivatePlan === 'pro'}
+              />
               <div className="chat-conv-header-info">
                 <div className="chat-conv-name-row">
                   <h3 className="chat-conv-name">{activeRoom.displayName || activeRoom.name}</h3>

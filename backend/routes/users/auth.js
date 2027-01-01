@@ -337,6 +337,8 @@ router.post('/login', verifyRecaptcha({ action: 'login' }), [
     }
 
     const token = generateToken(user._id);
+    const activePro = user.plan === 'pro'
+      && (!user.planExpiresAt || new Date(user.planExpiresAt).getTime() > Date.now());
 
     res.json({
       token,
@@ -348,7 +350,8 @@ router.post('/login', verifyRecaptcha({ action: 'login' }), [
         role: user.role,
         profileImage: user.profileImage,
         classId: user.classId,
-        plan: user.plan === 'pro' ? 'pro' : 'free'
+        plan: activePro ? 'pro' : 'free',
+        planExpiresAt: activePro ? (user.planExpiresAt || null) : null
       }
     });
   } catch (error) {
@@ -373,7 +376,10 @@ router.get('/me', auth, async (req, res) => {
     }
 
     const userData = user.toObject();
-    userData.plan = userData.plan === 'pro' ? 'pro' : 'free';
+    const activePro = userData.plan === 'pro'
+      && (!userData.planExpiresAt || new Date(userData.planExpiresAt).getTime() > Date.now());
+    userData.plan = activePro ? 'pro' : 'free';
+    userData.planExpiresAt = activePro ? (userData.planExpiresAt || null) : null;
     res.json(userData);
   } catch (error) {
     // Error is logged by error handling middleware
@@ -398,9 +404,9 @@ router.put('/plan', auth, async (req, res) => {
 
     const updated = await User.findByIdAndUpdate(
       req.user._id,
-      { $set: { plan, planUpdatedAt: new Date() } },
+      { $set: { plan, planUpdatedAt: new Date(), planExpiresAt: null } },
       { new: true, runValidators: true }
-    ).select('plan planUpdatedAt');
+    ).select('plan planUpdatedAt planExpiresAt');
 
     if (!updated) {
       return res.status(404).json({ message: 'Foydalanuvchi topilmadi' });
@@ -409,7 +415,8 @@ router.put('/plan', auth, async (req, res) => {
     res.json({
       message: 'Tarif saqlandi',
       plan: updated.plan,
-      planUpdatedAt: updated.planUpdatedAt
+      planUpdatedAt: updated.planUpdatedAt,
+      planExpiresAt: updated.planExpiresAt
     });
   } catch (error) {
     console.error('Plan update error:', error);

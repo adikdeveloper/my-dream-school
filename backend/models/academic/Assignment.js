@@ -116,6 +116,16 @@ const assignmentSchema = new mongoose.Schema({
     }
   },
   submissions: [assignmentSubmissionSchema],
+  // Pro takrorlanuvchi topshiriqlar guruhi (bir xil vazifaning haftalik nusxalari)
+  recurrenceGroup: {
+    type: mongoose.Schema.Types.ObjectId,
+    default: null,
+    index: true
+  },
+  repeatIndex: {
+    type: Number,
+    default: 0
+  },
   status: {
     type: String,
     enum: ['active', 'closed'],

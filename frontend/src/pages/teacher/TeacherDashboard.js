@@ -20,6 +20,9 @@ import TeacherSalary from '../../components/teacher/TeacherSalary';
 import TeacherProfile from '../../components/teacher/TeacherProfile';
 import TeacherTariffs from '../../components/teacher/TeacherTariffs';
 import TeacherAI from '../../components/teacher/TeacherAI';
+import TeacherAnalytics from '../../components/teacher/TeacherAnalytics';
+import TeacherMaterials from '../../components/teacher/TeacherMaterials';
+import TeacherAutomation from '../../components/teacher/TeacherAutomation';
 import Substitutions from '../../components/common/Substitutions';
 import ChatPage from '../../components/chat/ChatPage';
 import NotificationInbox from '../../components/common/NotificationInbox';
@@ -28,6 +31,7 @@ import apiService from '../../services/apiService';
 import { toSchoolDate } from '../../utils/schoolTime';
 import '../director/DirectorDashboard.css';
 import './TeacherDashboard.css';
+import '../../components/teacher/ProAvatar.css';
 
 // Yon menyu — guruhlarsiz, kunlik foydalanish tartibida:
 // avval har kuni kerak bo'ladigan bo'limlar, so'ng o'quv jarayoni,
@@ -40,11 +44,14 @@ const NAV_ITEMS = [
   { path: '/teacher/grading-monitor', label: 'Baholash nazorati', icon: 'report', requiresAssignedClass: true },
   { path: '/teacher/lesson-plans', label: 'Dars rejalar', icon: 'book' },
   { path: '/teacher/lesson-list', label: "Dars ro'yxati", icon: 'grid' },
+  { path: '/teacher/materials', label: 'Materiallar', icon: 'attach', pro: true },
   { path: '/teacher/tests', label: 'Testlar', icon: 'test' },
   { path: '/teacher/students', label: "O'quvchilar", icon: 'users', requiresAssignedClass: true },
   { path: '/teacher/quarters', label: 'Chorak baholari', icon: 'report' },
   { path: '/teacher/reports', label: 'Hisobotlar', icon: 'report' },
+  { path: '/teacher/analytics', label: 'Chuqur analitika', icon: 'report', pro: true },
   { path: '/teacher/ai', label: 'AI yordamchi', icon: 'ai' },
+  { path: '/teacher/automation', label: 'Avtomatlashtirish', icon: 'sparkle', pro: true },
   { path: '/teacher/chat', label: 'Chat', icon: 'chat' },
   { path: '/teacher/substitutions', label: 'Almashtirish', icon: 'swap' },
   { path: '/teacher/coins', label: 'Coinlar', icon: 'coins' },
@@ -201,8 +208,9 @@ const TeacherDashboard = () => {
             <NotificationBell accent="#1e3a8a" viewAllLink="/teacher/notifications" />
             <div className="user-info">
               <div
-                className={`user-avatar ${profileImageUrl ? 'has-image' : 'no-image'}`}
+                className={`user-avatar ${profileImageUrl ? 'has-image' : 'no-image'} ${isPro ? 'is-pro' : ''}`}
                 style={avatarStyle}
+                title={isPro ? 'Pro tarif — maxsus avatar ramkasi' : undefined}
               >
                 {!profileImageUrl && <span className="user-initials">{initials}</span>}
               </div>
@@ -241,7 +249,7 @@ const TeacherDashboard = () => {
         <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
           <div className="sidebar-header">
             <div className="sidebar-brand">
-              <div className="brand-avatar" style={avatarStyle} aria-hidden="true">
+              <div className={`brand-avatar ${isPro ? 'is-pro' : ''}`} style={avatarStyle} aria-hidden="true">
                 {!profileImageUrl && <span>{initials}</span>}
               </div>
               <span className="brand-text">{fullName}</span>
@@ -263,6 +271,7 @@ const TeacherDashboard = () => {
                     >
                       <span className="nav-icon"><TeacherUiIcon name={item.icon} size={20} /></span>
                       <span className="nav-text">{item.label}</span>
+                      {item.pro && !isPro && <span className="nav-pro-tag">Pro</span>}
                       {count > 0 && (
                         <span className="notification-badge" aria-label={`${count} ta yangi bildirishnoma`}>
                           {count > 99 ? '99+' : count}
@@ -288,11 +297,14 @@ const TeacherDashboard = () => {
               <Route path="/schedule" element={<Schedule />} />
               <Route path="/lesson-list" element={<TeacherLessonList />} />
               <Route path="/lesson-plans" element={<TeacherLessonPlans />} />
+              <Route path="/materials" element={<TeacherMaterials />} />
               <Route path="/substitutions" element={<Substitutions accent="#d9a441" />} />
               <Route path="/students" element={assignedClassRoute(<StudentLists />)} />
               <Route path="/tests" element={<Tests />} />
               <Route path="/quarters" element={<QuarterGrades />} />
               <Route path="/ai" element={<TeacherAI />} />
+              <Route path="/analytics" element={<TeacherAnalytics />} />
+              <Route path="/automation" element={<TeacherAutomation />} />
               <Route path="/assignments" element={<Assignments />} />
               <Route path="/chat" element={<ChatPage />} />
               <Route path="/notifications" element={<NotificationInbox />} />

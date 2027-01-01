@@ -232,7 +232,7 @@ const TeacherProfile = () => {
         <div className={styles.avatarWrap}>
           <button
             type="button"
-            className={styles.avatar}
+            className={`${styles.avatar} profile-avatar-frame ${isPro ? 'is-pro' : ''}`}
             style={imagePreview ? { backgroundImage: `url(${imagePreview})` } : undefined}
             onClick={() => imagePreview && !isEditing && setShowImageModal(true)}
             aria-label={imagePreview ? "Profil rasmini ko'rish" : 'Profil rasmi'}

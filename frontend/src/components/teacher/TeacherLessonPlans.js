@@ -1,8 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
 import apiService from '../../services/apiService';
 import { schoolDateKey } from '../../utils/schoolTime';
+import {
+  exportLessonPlansExcel,
+  exportLessonPlansPdf,
+  exportLessonPlansWord
+} from '../../utils/exportDocs';
+import ProModal from './ProModal';
 import TeacherUiIcon from './TeacherUiIcon';
 import './TeacherLessonPlans.css';
+import './TeacherLessonPlansPro.css';
 
 const MONTHS_UZ = [
   'Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun',
@@ -42,6 +50,8 @@ const TeacherLessonPlans = ({
   onMissingChange = null,
   onSaved = null
 }) => {
+  const { user } = useAuth();
+  const isPro = user?.plan === 'pro';
   const initial = useMemo(() => currentSchoolMonth(), []);
   const [year, setYear] = useState(Number(initialYear) || initial.year);
   const [month, setMonth] = useState(Number(initialMonth) || initial.month);
@@ -56,6 +66,11 @@ const TeacherLessonPlans = ({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [proModal, setProModal] = useState(null);
+  const [showAiModal, setShowAiModal] = useState(false);
+  const [aiForm, setAiForm] = useState({ classId: '', subjectId: '', theme: '', overwrite: false });
+  const [aiError, setAiError] = useState('');
+  const [aiLoading, setAiLoading] = useState(false);
 
   const onMissingChangeRef = useRef(onMissingChange);
   onMissingChangeRef.current = onMissingChange;
@@ -251,6 +266,226 @@ const TeacherLessonPlans = ({
   const activeDirtyKeys = useMemo(() => Object.keys(dirty), [dirty]);
 
   const monthLabel = `${MONTHS_UZ[month - 1] || ''} ${year}`;
+
+  // ---------- Pro: AI bilan to'ldirish va eksport ----------
+  const aiSubjectOptions = useMemo(() => {
+    const map = new Map();
+    items.forEach((item) => {
+      if (item.classId !== aiForm.classId || !item.subjectId) return;
+      if (!map.has(item.subjectId)) map.set(item.subjectId, item.subjectName || 'Fan');
+    });
+    return [...map.entries()]
+      .map(([_id, name]) => ({ _id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'uz'));
+  }, [items, aiForm.classId]);
+
+  const aiTargets = useMemo(() => (
+    items.filter((item) => (
+      !item.isAbsent &&
+      item.classId === aiForm.classId &&
+      item.subjectId === aiForm.subjectId &&
+      (aiForm.overwrite || !isItemComplete(item))
+    ))
+  ), [items, aiForm]);
+
+  const proLessonFeatures = [
+    "AI dars rejasini kunlarga avtomatik to'ldirish (mavzu, reja, uyga vazifa)",
+    "Word (.doc), Excel (.xls) va PDF ko'rinishida yuklab olish",
+    "Bir necha oylik dars rejalarini tez tayyorlash",
+    'Barcha Pro imkoniyatlari: chuqur analitika, avtomatlashtirish, 10 MB materiallar'
+  ];
+
+  const openLessonProModal = (kind) => {
+    if (kind === 'export') {
+      setProModal({
+        title: 'Dars rejalarini eksport qilish — Pro tarifda',
+        description: "Word, PDF va Excel formatlarida yuklab olish uchun Pro tarifga o'ting. To'lov faqat naqd pul orqali, direktor tasdig'idan keyin faollashadi.",
+        features: [
+          "Word (.doc) va Excel (.xls) fayllarni bir bosishda yuklab olish",
+          'PDF sifatida chop etish / saqlash',
+          "AI dars rejasi bilan birga eksport qilish",
+          'Barcha Pro imkoniyatlari'
+        ]
+      });
+      return;
+    }
+    setProModal({
+      title: "AI bilan dars rejalarini to'ldirish — Pro tarifda",
+      description: "Sinf va fanni tanlang — AI oy davomidagi darslarni kunlar bo'yicha ketma-ket to'ldiradi. To'lov faqat naqd pul orqali, direktor tasdig'idan keyin faollashadi.",
+      features: proLessonFeatures
+    });
+  };
+
+  const openAiModal = () => {
+    if (!isPro) {
+      openLessonProModal('ai');
+      return;
+    }
+    const defaultClassId = classFilter || (classes[0]?._id || '');
+    const subjectsInClass = [...new Set(
+      items
+        .filter((item) => item.classId === defaultClassId && item.subjectId)
+        .map((item) => item.subjectId)
+    )];
+    setAiForm({
+      classId: defaultClassId,
+      subjectId: subjectsInClass.length === 1 ? subjectsInClass[0] : '',
+      theme: '',
+      overwrite: false
+    });
+    setAiError('');
+    setShowAiModal(true);
+  };
+
+  const handleAiClassChange = (value) => {
+    const subjectIds = [...new Set(
+      items
+        .filter((item) => item.classId === value && item.subjectId)
+        .map((item) => item.subjectId)
+    )];
+    setAiForm((prev) => ({
+      ...prev,
+      classId: value,
+      subjectId: subjectIds.length === 1 ? subjectIds[0] : ''
+    }));
+    setAiError('');
+  };
+
+  const handleAiGenerate = async () => {
+    if (aiLoading) return;
+    if (!aiForm.classId || !aiForm.subjectId) {
+      setAiError('Sinf va fanni tanlang');
+      return;
+    }
+    if (aiTargets.length === 0) {
+      setAiError("Tanlangan sinf va fan bo'yicha to'ldiriladigan darslar topilmadi. Boshqa fan yoki «To'ldirilganlarni ham qayta yozish» ni tanlab ko'ring.");
+      return;
+    }
+
+    setAiLoading(true);
+    setAiError('');
+    const updates = {};
+    try {
+      const chunkSize = 20;
+      for (let start = 0; start < aiTargets.length; start += chunkSize) {
+        const chunk = aiTargets.slice(start, start + chunkSize);
+        const slots = chunk.map((item) => ({
+          date: item.date,
+          weekday: item.weekday || '',
+          startTime: item.startTime || '',
+          endTime: item.endTime || ''
+        }));
+        const data = await apiService.teacherAiGenerateLessonPlans({
+          classId: aiForm.classId,
+          subjectId: aiForm.subjectId,
+          theme: aiForm.theme.trim(),
+          slots
+        });
+        const lessons = Array.isArray(data?.lessons) ? data.lessons : [];
+        chunk.forEach((item, index) => {
+          const lesson = lessons[index] || lessons.find((entry) => entry?.date === item.date);
+          if (!lesson) return;
+          const topic = String(lesson.topic || '').trim();
+          const plan = String(lesson.plan || '').trim();
+          const homework = String(lesson.homework || '').trim();
+          if (!topic && !plan && !homework) return;
+          updates[item.slotKey] = { topic, plan, homework };
+        });
+      }
+
+      const updatedKeys = Object.keys(updates);
+      if (updatedKeys.length === 0) {
+        setAiError("AI dars rejalarini yarata olmadi. Qayta urinib ko'ring.");
+        return;
+      }
+
+      setItems((prev) => prev.map((item) => {
+        const update = updates[item.slotKey];
+        if (!update) return item;
+        return {
+          ...item,
+          topic: update.topic || item.topic,
+          plan: update.plan || item.plan,
+          homework: update.homework || item.homework
+        };
+      }));
+      setDirty((prev) => {
+        const next = { ...prev };
+        updatedKeys.forEach((key) => { next[key] = true; });
+        return next;
+      });
+      setInvalid((prev) => {
+        const next = { ...prev };
+        updatedKeys.forEach((key) => { delete next[key]; });
+        return next;
+      });
+      setShowAiModal(false);
+      setNotice({
+        type: 'success',
+        message: `${updatedKeys.length} ta dars rejasi AI tomonidan to'ldirildi. Tekshirib chiqib, «Hammasini saqlash» tugmasi bilan saqlang.`
+      });
+    } catch (err) {
+      if (err?.response?.data?.code === 'PRO_REQUIRED') {
+        setShowAiModal(false);
+        openLessonProModal('ai');
+      } else {
+        setAiError(err?.response?.data?.message || "AI bilan to'ldirishda xatolik yuz berdi. Qayta urinib ko'ring.");
+      }
+    } finally {
+      setAiLoading(false);
+    }
+  };
+
+  const handleExport = (format) => {
+    if (!isPro) {
+      openLessonProModal('export');
+      return;
+    }
+    const exportable = visibleItems.filter((item) => !item.isAbsent);
+    if (exportable.length === 0) {
+      setNotice({ type: 'error', message: 'Eksport qilish uchun darslar topilmadi' });
+      return;
+    }
+    const selectedClass = classes.find((cls) => String(cls._id) === String(classFilter));
+    const payload = {
+      items: exportable,
+      monthLabel,
+      className: selectedClass?.name || ''
+    };
+
+    let ok = false;
+    if (format === 'word') ok = exportLessonPlansWord(payload);
+    else if (format === 'excel') ok = exportLessonPlansExcel(payload);
+    else if (format === 'pdf') ok = exportLessonPlansPdf(payload);
+
+    if (!ok) {
+      setNotice({
+        type: 'error',
+        message: format === 'pdf'
+          ? "PDF oynasini ochib bo'lmadi. Brauzerda popup oynalarga ruxsat bering."
+          : 'Eksport qilishda xatolik yuz berdi'
+      });
+      return;
+    }
+    setNotice({
+      type: 'success',
+      message: format === 'pdf'
+        ? "PDF chop etish oynasi ochildi. «Saqlash» orqali PDF fayl qilib yuklab oling."
+        : `${format === 'word' ? 'Word' : 'Excel'} fayl yuklab olindi.`
+    });
+  };
+
+  // Modal ochiq bo'lganda Escape bilan yopish
+  useEffect(() => {
+    if (!showAiModal && !proModal) return undefined;
+    const handleKey = (event) => {
+      if (event.key !== 'Escape') return;
+      if (proModal) setProModal(null);
+      else if (showAiModal && !aiLoading) setShowAiModal(false);
+    };
+    document.addEventListener('keydown', handleKey);
+    return () => document.removeEventListener('keydown', handleKey);
+  }, [showAiModal, proModal, aiLoading]);
   const isCurrentMonth = (() => {
     const now = currentSchoolMonth();
     return now.year === year && now.month === month;
@@ -466,6 +701,39 @@ const TeacherLessonPlans = ({
         )}
         <button
           type="button"
+          className="tlp-btn tlp-btn-pro"
+          onClick={openAiModal}
+          disabled={loading}
+          title="AI dars rejalarini kunlarga avtomatik to'ldiradi"
+        >
+          <TeacherUiIcon name="sparkle" size={15} />
+          AI bilan to'ldirish
+          {!isPro && <span className="tlp-pro-tag">Pro</span>}
+        </button>
+        <div className="tlp-export-group" role="group" aria-label="Dars rejalarini eksport qilish">
+          <span className="tlp-export-label">
+            Eksport {!isPro && <span className="tlp-pro-tag">Pro</span>}
+          </span>
+          {[
+            { key: 'word', label: 'Word' },
+            { key: 'pdf', label: 'PDF' },
+            { key: 'excel', label: 'Excel' }
+          ].map((format) => (
+            <button
+              key={format.key}
+              type="button"
+              className="tlp-btn tlp-btn-export"
+              onClick={() => handleExport(format.key)}
+              disabled={loading}
+              title={`${format.label} formatida yuklab olish`}
+            >
+              <TeacherUiIcon name={isPro ? 'download' : 'lock'} size={13} />
+              {format.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
           className="tlp-btn tlp-btn-ghost"
           onClick={() => { if (canDiscard()) setReloadKey((key) => key + 1); }}
           disabled={loading}
@@ -562,6 +830,142 @@ const TeacherLessonPlans = ({
         <div className="tlp-loading">Dars rejalar yuklanmoqda...</div>
       ) : (
         renderTable()
+      )}
+
+      {proModal && (
+        <ProModal
+          onClose={() => setProModal(null)}
+          title={proModal.title}
+          description={proModal.description}
+          features={proModal.features}
+        />
+      )}
+
+      {showAiModal && (
+        <div
+          className="tlp-modal-overlay"
+          role="presentation"
+          onClick={() => { if (!aiLoading) setShowAiModal(false); }}
+        >
+          <div
+            className="tlp-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tlp-ai-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="tlp-modal-head">
+              <div>
+                <p className="tlp-eyebrow">Pro imkoniyat</p>
+                <h2 id="tlp-ai-title" className="tlp-modal-title">
+                  <TeacherUiIcon name="sparkle" size={18} /> AI bilan dars rejalarini to'ldirish
+                </h2>
+              </div>
+              <button
+                type="button"
+                className="tlp-modal-close"
+                onClick={() => setShowAiModal(false)}
+                disabled={aiLoading}
+                aria-label="Yopish"
+              >
+                <TeacherUiIcon name="close" size={18} />
+              </button>
+            </div>
+
+            <p className="tlp-modal-desc">
+              Sinf va fanni tanlang — AI oy davomidagi darslarni kunlar bo'yicha ketma-ketlikda tahlil qilib,
+              mavzu, dars rejasi va uyga vazifani avtomatik yozib chiqadi. Natijani tekshirib, saqlaysiz.
+            </p>
+
+            <div className="tlp-ai-grid">
+              <label className="tlp-field">
+                <span>Sinf</span>
+                <select
+                  value={aiForm.classId}
+                  onChange={(e) => handleAiClassChange(e.target.value)}
+                  disabled={aiLoading}
+                >
+                  <option value="">Sinf tanlang</option>
+                  {classes.map((cls) => (
+                    <option key={cls._id} value={cls._id}>{cls.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="tlp-field">
+                <span>Fan</span>
+                <select
+                  value={aiForm.subjectId}
+                  onChange={(e) => {
+                    setAiForm((prev) => ({ ...prev, subjectId: e.target.value }));
+                    setAiError('');
+                  }}
+                  disabled={aiLoading || !aiForm.classId}
+                >
+                  <option value="">Fan tanlang</option>
+                  {aiSubjectOptions.map((subject) => (
+                    <option key={subject._id} value={subject._id}>{subject.name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <label className="tlp-field">
+              <span>Oylik mavzu / yo'nalish (ixtiyoriy)</span>
+              <input
+                type="text"
+                value={aiForm.theme}
+                onChange={(e) => setAiForm((prev) => ({ ...prev, theme: e.target.value }))}
+                placeholder="Masalan: Algebra — chiziqli tenglamalar"
+                maxLength={600}
+                disabled={aiLoading}
+              />
+            </label>
+
+            <label className="tlp-ai-check">
+              <input
+                type="checkbox"
+                checked={aiForm.overwrite}
+                onChange={(e) => setAiForm((prev) => ({ ...prev, overwrite: e.target.checked }))}
+                disabled={aiLoading}
+              />
+              <span>To'ldirilgan darslarni ham qayta yozish</span>
+            </label>
+
+            <div className="tlp-ai-count">
+              <TeacherUiIcon name="lightbulb" size={15} />
+              <span>
+                To'ldiriladigan darslar: <strong>{aiTargets.length} ta</strong>
+                {aiTargets.length > 20 && ` (${Math.ceil(aiTargets.length / 20)} ta bosqichda bajariladi)`}
+              </span>
+            </div>
+
+            {aiError && (
+              <div className="tlp-ai-error">
+                <TeacherUiIcon name="warning" size={15} /> {aiError}
+              </div>
+            )}
+
+            <div className="tlp-modal-actions">
+              <button
+                type="button"
+                className="tlp-btn"
+                onClick={() => setShowAiModal(false)}
+                disabled={aiLoading}
+              >
+                Bekor qilish
+              </button>
+              <button
+                type="button"
+                className="tlp-btn tlp-btn-pro-solid"
+                onClick={handleAiGenerate}
+                disabled={aiLoading || aiTargets.length === 0}
+              >
+                <TeacherUiIcon name="sparkle" size={15} />
+                {aiLoading ? "AI yozmoqda..." : `${aiTargets.length} ta darsni to'ldirish`}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

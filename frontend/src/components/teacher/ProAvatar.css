@@ -1,0 +1,123 @@
+/* Pro foydalanuvchilar uchun maxsus avatar ramkasi (oltin halqa) */
+
+.td-app .user-avatar.is-pro,
+.teacher-shell .sidebar-brand .brand-avatar.is-pro {
+  box-shadow:
+    0 0 0 2px #0b1f3a,
+    0 0 0 4px #d9a441,
+    0 0 12px rgba(217, 164, 65, 0.55) !important;
+}
+
+.profile-avatar-frame.is-pro {
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 6px #d9a441,
+    0 6px 18px rgba(185, 134, 37, 0.35) !important;
+}
+
+.chat-room-avatar.is-pro {
+  box-shadow:
+    0 0 0 2px #fffaf0,
+    0 0 0 3.5px #d9a441,
+    0 2px 8px rgba(185, 134, 37, 0.35);
+}
+
+.chat-msg-avatar.is-pro {
+  box-shadow:
+    0 0 0 1.5px #fffaf0,
+    0 0 0 3px #d9a441;
+}
+
+/* Yon menyudagi Pro bo'lim belgisi (Free foydalanuvchilar uchun) */
+.td-app .nav-pro-tag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: linear-gradient(135deg, #f9e8bf, #e5bd64);
+  color: #5c3d06;
+  font-size: 7.5px;
+  font-weight: 850;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+/* Pro imtiyozlari paneli (Tariflar sahifasi) */
+.tariffs-perks-section {
+  margin-top: 2px;
+}
+
+.tariffs-perks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tariffs-perk {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid #ecd6a8;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #fffdf8, #ffffff 70%);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.tariffs-perk-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: #f8efdc;
+  color: #b98625;
+}
+
+.tariffs-perk strong {
+  display: block;
+  color: #0b1f3a;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.tariffs-perk span {
+  display: block;
+  margin-top: 2px;
+  color: #667085;
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.tariffs-perk-frame {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  margin: 0 !important;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e5bd64, #b98625);
+  color: #3d2803 !important;
+  font-size: 11px !important;
+  font-weight: 850 !important;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #d9a441;
+  margin-right: 8px !important;
+}
+
+@media (max-width: 1050px) {
+  .tariffs-perks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .tariffs-perks {
+    grid-template-columns: 1fr;
+  }
+}

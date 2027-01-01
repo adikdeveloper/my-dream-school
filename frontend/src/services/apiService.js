@@ -1448,6 +1448,53 @@ const apiService = {
   deleteSubstitution: async (id) => {
     const response = await api.delete(`/substitutions/${id}`);
     return response.data;
+  },
+
+  // ===== Pro imkoniyatlari =====
+  // Chuqur analitika
+  getProAnalytics: async (params = {}) => {
+    const response = await api.get('/pro/analytics', { params });
+    return response.data;
+  },
+
+  // Avtomatlashtirish: aqlli eslatmalar va avtomatik hisobotlar
+  getProReminders: async () => {
+    const response = await api.get('/pro/automation/reminders');
+    return response.data;
+  },
+
+  getAutoReportStatus: async (params = {}) => {
+    const response = await api.get('/pro/automation/reports/status', { params });
+    return response.data;
+  },
+
+  generateAutoReport: async (data) => {
+    const response = await api.post('/pro/automation/auto-report', data);
+    return response.data;
+  },
+
+  // Materiallar (10 MB gacha elektron kitob, video, fayl)
+  getMaterials: async (params = {}) => {
+    const response = await api.get('/materials', { params });
+    return response.data;
+  },
+
+  uploadMaterial: async (formData, onUploadProgress) => {
+    const response = await api.post('/materials', formData, {
+      onUploadProgress
+    });
+    return response.data;
+  },
+
+  deleteMaterial: async (id) => {
+    const response = await api.delete(`/materials/${id}`);
+    return response.data;
+  },
+
+  // Pro: bir nechta kun uchun AI dars rejalarini avtomatik to'ldirish
+  teacherAiGenerateLessonPlans: async (params) => {
+    const response = await api.post('/ai/teacher/generate-lesson-plans', params);
+    return response.data;
   }
 };
 

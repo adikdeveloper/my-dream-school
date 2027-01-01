@@ -1,15 +1,20 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../services/authService';
 import { Can } from '../../context/PermissionsContext';
+import { useAuth } from '../../context/AuthContext';
 import apiService from '../../services/apiService';
 import { formatUzShortDate } from '../../utils/uzDate';
 import styles from './Assignments.module.css';
+import './AssignmentsPro.css';
 import TeacherUiIcon from './TeacherUiIcon';
 
 // Biriktirma fayllar uchun asosiy URL
 const FILE_BASE = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
 
 const Assignments = () => {
+  const { user } = useAuth();
+  const isPro = user?.plan === 'pro';
   const [assignments, setAssignments] = useState([]);
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -27,7 +32,8 @@ const Assignments = () => {
     classId: '',
     subject: '',
     dueDate: '',
-    maxScore: 100
+    maxScore: 100,
+    repeatWeeks: 0
   });
 
   const [gradeData, setGradeData] = useState({
@@ -112,7 +118,8 @@ const Assignments = () => {
     setError('');
 
     try {
-      await api.post('/assignments', formData);
+      const repeatWeeks = isPro ? Math.min(Math.max(parseInt(formData.repeatWeeks, 10) || 0, 0), 8) : 0;
+      await api.post('/assignments', { ...formData, repeatWeeks });
       setShowCreateModal(false);
       setFormData({
         title: '',
@@ -120,9 +127,14 @@ const Assignments = () => {
         classId: '',
         subject: '',
         dueDate: '',
-        maxScore: 100
+        maxScore: 100,
+        repeatWeeks: 0
       });
-      setSuccess('Vazifa muvaffaqiyatli yaratildi!');
+      setSuccess(
+        repeatWeeks > 0
+          ? `Vazifa va ${repeatWeeks} ta haftalik nusxa (jami ${repeatWeeks + 1} ta) muvaffaqiyatli yaratildi!`
+          : 'Vazifa muvaffaqiyatli yaratildi!'
+      );
       setTimeout(() => setSuccess(''), 3000);
 
       // Only fetch updated assignment, not all assignments
@@ -471,6 +483,37 @@ const Assignments = () => {
                   />
                   <small className={styles.formHelp}>Juda kichik qiymatlar kiritishingiz mumkin (masalan: 0.5, 0.25)</small>
                 </div>
+              </div>
+
+              <div className={styles.formGroup}>
+                <label htmlFor="repeatWeeks">
+                  Haftalik takrorlash <span className="assign-pro-tag">Pro</span>
+                </label>
+                {isPro ? (
+                  <select
+                    id="repeatWeeks"
+                    name="repeatWeeks"
+                    value={formData.repeatWeeks}
+                    onChange={handleInputChange}
+                  >
+                    <option value={0}>Takrorlanmaydi</option>
+                    {[1, 2, 3, 4, 5, 6, 7, 8].map((week) => (
+                      <option key={week} value={week}>
+                        {week} hafta takrorlash (jami {week + 1} ta vazifa)
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="assign-pro-lock">
+                    <span><TeacherUiIcon name="lock" size={14} /> Takrorlanuvchi topshiriqlar Pro tarifda</span>
+                    <Link to="/teacher/tariffs" className="assign-pro-link">
+                      Pro olish <TeacherUiIcon name="arrow" size={12} />
+                    </Link>
+                  </div>
+                )}
+                <small className={styles.formHelp}>
+                  Har hafta uchun bir xil topshiriq avtomatik yaratiladi va o'quvchilarga biriktiriladi.
+                </small>
               </div>
 
               <div className={styles.modalActions}>

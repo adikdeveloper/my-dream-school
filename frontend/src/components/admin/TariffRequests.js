@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import apiService from '../../services/apiService';
 import { formatUzLongDate } from '../../utils/uzDate';
-import { PRO_PLAN_PRICE_LABEL, PRO_PLAN_PERIOD_LABEL } from '../../utils/tariff';
+import { PRO_PLAN_PRICE_LABEL, PRO_PLAN_PERIOD_LABEL, getProPackage } from '../../utils/tariff';
 import TeacherUiIcon from '../teacher/TeacherUiIcon';
 import './TariffRequests.css';
 
@@ -168,6 +168,7 @@ const TariffRequests = () => {
   ];
 
   const reviewName = reviewTarget ? fullNameOf(reviewTarget) : '';
+  const reviewPackage = getProPackage(reviewTarget?.packageMonths);
 
   return (
     <div className="tariff-admin-page">
@@ -290,6 +291,7 @@ const TariffRequests = () => {
             const u = req.user || {};
             const name = fullNameOf(req);
             const status = STATUS_META[req.status] || STATUS_META.pending;
+            const pkg = getProPackage(req.packageMonths);
             return (
               <article key={req._id} className={`tariff-admin-card is-${req.status}`}>
                 <div className="tariff-admin-card-main">
@@ -314,7 +316,7 @@ const TariffRequests = () => {
                   <div className="tariff-admin-request-info">
                     <span className={`tariff-admin-status ${status.className}`}>{status.label}</span>
                     <span className="tariff-admin-requested">
-                      <TeacherUiIcon name="sparkle" size={13} /> Pro tarif • {PRO_PLAN_PRICE_LABEL}
+                      <TeacherUiIcon name="sparkle" size={13} /> Pro tarif • {pkg.label} • {pkg.priceLabel}
                     </span>
                     <span className="tariff-admin-payment">
                       <TeacherUiIcon name="salary" size={13} /> Naqd pul
@@ -385,7 +387,7 @@ const TariffRequests = () => {
 
             <p className="tariff-admin-modal-desc">
               {reviewAction === 'approve'
-                ? `${reviewName} uchun Pro tarifni tasdiqlaysizmi? Tarif narxi — ${PRO_PLAN_PRICE_LABEL} ${PRO_PLAN_PERIOD_LABEL}. To'lov naqd pul orqali qabul qilinganligiga ishonch hosil qiling, tasdiqlagach foydalanuvchida Pro tarif faollashadi.`
+                ? `${reviewName} uchun Pro tarifni tasdiqlaysizmi? Paket — ${reviewPackage.label}, to'lov summasi — ${reviewPackage.priceLabel} (naqd pul). To'lov qabul qilinganligiga ishonch hosil qiling, tasdiqlagach Pro tarif ${reviewPackage.label} muddatga faollashadi.`
                 : `${reviewName} ning Pro tarif arizasini rad etmoqchimisiz? Foydalanuvchi Free tarifda qolaveradi.`}
             </p>
 
@@ -393,10 +395,8 @@ const TariffRequests = () => {
               <div className="tariff-admin-cash-box">
                 <span><TeacherUiIcon name="salary" size={18} /></span>
                 <div>
-                  <small>To'lov: naqd pul</small>
-                  <strong>
-                    {PRO_PLAN_PRICE_LABEL} {PRO_PLAN_PERIOD_LABEL}
-                  </strong>
+                  <small>To'lov: naqd pul • {reviewPackage.label}</small>
+                  <strong>{reviewPackage.priceLabel}</strong>
                 </div>
               </div>
             )}

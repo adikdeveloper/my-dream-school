@@ -153,6 +153,11 @@ const userSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
+  // Pro tarif amal qilish muddati (paket bo'yicha; null bo'lsa muddatsiz)
+  planExpiresAt: {
+    type: Date,
+    default: null
+  },
   // Last viewed timestamps for notifications
   lastViewed: {
     homework: {

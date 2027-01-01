@@ -22,6 +22,7 @@
 const express = require('express');
 const router  = express.Router();
 const { auth, authorize } = require('../../middleware/auth');
+const { requirePro } = require('../../middleware/pro');
 const teacherController = require('./teacherController');
 
 router.get(   '/scope',               auth, authorize('teacher'), teacherController.getScope);
@@ -33,5 +34,7 @@ router.post(  '/analyze-grades',      auth, authorize('teacher'), teacherControl
 router.post(  '/generate-schedule',   auth, authorize('teacher'), teacherController.generateSchedule);
 router.post(  '/generate-test',       auth, authorize('teacher'), teacherController.generateTest);
 router.post(  '/generate-lesson-plan', auth, authorize('teacher'), teacherController.generateLessonPlan);
+// Pro: bir nechta kun uchun dars rejalarini avtomatik to'ldirish
+router.post(  '/generate-lesson-plans', auth, authorize('teacher'), requirePro, teacherController.generateLessonPlansBulk);
 
 module.exports = router;

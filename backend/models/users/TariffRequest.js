@@ -18,6 +18,16 @@ const tariffRequestSchema = new mongoose.Schema(
       enum: ['cash'],
       default: 'cash'
     },
+    // Pro tarif paketi (oy) va naqd to'lov summasi
+    packageMonths: {
+      type: Number,
+      enum: [1, 3, 6],
+      default: 1
+    },
+    amount: {
+      type: Number,
+      default: 25000
+    },
     phone: {
       type: String,
       default: ''

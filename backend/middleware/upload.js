@@ -181,9 +181,12 @@ const materialFileFilter = (req, file, cb) => {
   cb(new Error("Bu fayl turi qo'llab-quvvatlanmaydi. PDF, Word, Excel, PowerPoint, EPUB, rasm, audio yoki video yuklang"));
 };
 
+// Busboy limitga aynan teng bo'lganda ham LIMIT_FILE_SIZE beradi.
+// Shuning uchun +1 bayt qo'yamiz — aynan 10 MB fayl o'tadi, undan kattasini
+// esa route'dagi aniq tekshiruv (yoki busboy limiti) rad etadi.
 const materialUpload = multer({
   storage: materialStorage,
-  limits: { fileSize: MATERIAL_MAX_BYTES },
+  limits: { fileSize: MATERIAL_MAX_BYTES + 1 },
   fileFilter: materialFileFilter
 });
 

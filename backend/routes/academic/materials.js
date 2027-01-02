@@ -5,7 +5,7 @@ const mongoose = require('mongoose');
 const TeacherMaterial = require('../../models/academic/TeacherMaterial');
 const Class = require('../../models/academic/Class');
 const Subject = require('../../models/academic/Subject');
-const { materialUpload, materialsDir } = require('../../middleware/upload');
+const { materialUpload, materialsDir, MATERIAL_MAX_BYTES } = require('../../middleware/upload');
 const { auth, authorize } = require('../../middleware/auth');
 const { requirePro } = require('../../middleware/pro');
 
@@ -38,14 +38,32 @@ const removeStoredFile = (storedName) => {
   fs.unlink(target, () => {});
 };
 
+// Multer/busboy fayl nomini latin1 sifatida o'qiydi — UTF-8 nomlarni tiklaymiz
+const decodeOriginalName = (name) => {
+  const raw = String(name || '');
+  if (!raw || /[^\u0000-\u00ff]/.test(raw)) return raw;
+  try {
+    const decoded = Buffer.from(raw, 'latin1').toString('utf8');
+    return decoded.includes('\ufffd') ? raw : decoded;
+  } catch (error) {
+    return raw;
+  }
+};
+
 // Multer xatolarini toza JSON ko'rinishida qaytaramiz
 const acceptMaterialFile = (req, res, next) => {
   materialUpload.single('file')(req, res, (err) => {
-    if (!err) return next();
-    if (err.code === 'LIMIT_FILE_SIZE') {
+    if (err) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({ message: "Fayl hajmi 10 MB dan oshmasligi kerak" });
+      }
+      return res.status(400).json({ message: err.message || 'Fayl yuklashda xatolik' });
+    }
+    if (req.file && req.file.size > MATERIAL_MAX_BYTES) {
+      removeStoredFile(req.file.filename);
       return res.status(400).json({ message: "Fayl hajmi 10 MB dan oshmasligi kerak" });
     }
-    return res.status(400).json({ message: err.message || 'Fayl yuklashda xatolik' });
+    return next();
   });
 };
 
@@ -107,7 +125,8 @@ router.post('/', auth, authorize('teacher'), requirePro, acceptMaterialFile, asy
       return res.status(400).json({ message: 'Yuklash uchun fayl tanlang' });
     }
 
-    const title = String(req.body?.title || '').trim().slice(0, 200) || String(req.file.originalname || '').slice(0, 200);
+    const originalName = decodeOriginalName(req.file.originalname || 'material');
+    const title = String(req.body?.title || '').trim().slice(0, 200) || originalName.slice(0, 200);
     if (!title) {
       removeStoredFile(req.file.filename);
       return res.status(400).json({ message: 'Material nomini kiriting' });
@@ -145,7 +164,7 @@ router.post('/', auth, authorize('teacher'), requirePro, acceptMaterialFile, asy
       subjectId = req.body.subjectId;
     }
 
-    const category = pickCategory(req.body?.category, req.file.mimetype, req.file.originalname);
+    const category = pickCategory(req.body?.category, req.file.mimetype, originalName);
     const description = String(req.body?.description || '').replace(/\u0000/g, '').trim().slice(0, 1000);
 
     const material = await TeacherMaterial.create({
@@ -155,7 +174,7 @@ router.post('/', auth, authorize('teacher'), requirePro, acceptMaterialFile, asy
       title,
       description,
       category,
-      originalName: String(req.file.originalname || 'material').slice(0, 260),
+      originalName: originalName.slice(0, 260),
       storedName: req.file.filename,
       fileUrl: `/uploads/materials/${req.file.filename}`,
       mimeType: req.file.mimetype || 'application/octet-stream',

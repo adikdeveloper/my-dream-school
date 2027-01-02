@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 
 const MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr'];
-const FILE_BASE = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
 
 const medal = (rank) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}`);
 
@@ -67,7 +67,7 @@ const CoinLeaderboard = () => {
               <div className="coin-rank">{medal(i + 1)}</div>
               <div
                 className="coin-avatar"
-                style={r.profileImage ? { backgroundImage: `url(${FILE_BASE}${r.profileImage})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
+                style={r.profileImage ? { backgroundImage: `url(${getFileBaseUrl()}${r.profileImage})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
               >
                 {!r.profileImage && <span>{r.firstName?.[0]}{r.lastName?.[0]}</span>}
               </div>

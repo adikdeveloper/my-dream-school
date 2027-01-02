@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Logo from '../../components/common/Logo';
+import { getBranches, getSelectedBranchId, setSelectedBranchId } from '../../config/branches';
 import styles from './Login.module.css';
 
 const DEFAULT_RECAPTCHA_SITE_KEY = '6Lcr3s8sAAAAALgeAf60-W0MrcSf8FbsmkrphFmt';
@@ -105,7 +106,18 @@ const EyeOffIcon = () => (
   </svg>
 );
 
+const BranchIcon = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 21h18"></path>
+    <path d="M5 21V7l7-4 7 4v14"></path>
+    <path d="M9 21v-4h6v4"></path>
+    <path d="M9 10h.01M12 10h.01M15 10h.01M9 14h.01M15 14h.01"></path>
+  </svg>
+);
+
 const Login = () => {
+  const branches = getBranches();
+  const [branchId, setBranchId] = useState(() => getSelectedBranchId());
   const [formData, setFormData] = useState({
     phone: '',
     password: ''
@@ -119,7 +131,7 @@ const Login = () => {
   const dropdownRef = useRef(null);
   const inputRef = useRef(null);
 
-  const { login, isAuthenticated, user, error } = useAuth();
+  const { login, logout, clearError, isAuthenticated, user, error } = useAuth();
 
   // Clear auth data when component mounts (user is on login page)
   useEffect(() => {
@@ -287,6 +299,17 @@ const Login = () => {
     setIsFocused(false);
   };
 
+  const handleBranchChange = (e) => {
+    const nextBranchId = e.target.value;
+    if (nextBranchId === branchId) return;
+    if (!setSelectedBranchId(nextBranchId)) return;
+    setBranchId(nextBranchId);
+    // Boshqa filial bazasidagi eski token yaroqsiz — sessiyani tozalaymiz
+    logout();
+    clearError();
+    setShowDropdown(false);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
@@ -339,6 +362,31 @@ const Login = () => {
           )}
 
           <form onSubmit={handleSubmit} className={styles.loginForm}>
+            <div className={styles.branchField}>
+              <label htmlFor="branch" className={styles.formLabel}>
+                Filialni tanlang
+              </label>
+              <div className={styles.branchSelectWrap}>
+                <span className={styles.inputIcon}><BranchIcon /></span>
+                <select
+                  id="branch"
+                  name="branch"
+                  value={branchId}
+                  onChange={handleBranchChange}
+                  className={styles.branchSelect}
+                  disabled={isSubmitting}
+                >
+                  {branches.map((branch) => (
+                    <option key={branch.id} value={branch.id}>
+                      {branch.name}
+                    </option>
+                  ))}
+                </select>
+                <span className={styles.branchChevron} aria-hidden="true">▾</span>
+              </div>
+              <p className={styles.branchHint}>Tanlangan filial tizimiga ulanadi</p>
+            </div>
+
             <div className="form-group" ref={dropdownRef} style={{ position: 'relative', marginBottom: '1.5rem' }}>
               <label htmlFor="phone" className={styles.formLabel}>
                 Telefon raqami

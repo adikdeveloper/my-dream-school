@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/authService';
+import { getFileBaseUrl } from '../../config/branches';
 import { formatUzLongDate } from '../../utils/uzDate';
 import TeacherUiIcon from './TeacherUiIcon';
 import styles from './TeacherProfile.module.css';
@@ -39,7 +40,7 @@ const TeacherProfile = () => {
 
   useEffect(() => {
     if (user?.profileImage) {
-      const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+      const baseUrl = getFileBaseUrl();
       setImagePreview(`${baseUrl}${user.profileImage}?t=${Date.now()}`);
     } else {
       setImagePreview(null);
@@ -138,7 +139,7 @@ const TeacherProfile = () => {
       });
 
       if (response.data.profileImage) {
-        const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+        const baseUrl = getFileBaseUrl();
         setImagePreview(`${baseUrl}${response.data.profileImage}?t=${Date.now()}`);
       } else {
         setImagePreview(null);
@@ -199,7 +200,7 @@ const TeacherProfile = () => {
     setRemoveProfileImage(false);
     setUploadProgress(0);
     if (user?.profileImage) {
-      const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+      const baseUrl = getFileBaseUrl();
       setImagePreview(`${baseUrl}${user.profileImage}?t=${Date.now()}`);
     } else {
       setImagePreview(null);

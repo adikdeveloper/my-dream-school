@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Routes, Route, Navigate, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { getFileBaseUrl } from '../../config/branches';
 import Logo from '../../components/common/Logo';
 import SupervisorHome from '../../components/supervisor/SupervisorHome';
 import StudentManagement from '../../components/admin/StudentManagement';
@@ -42,7 +43,7 @@ const SupervisorDashboard = () => {
 
     const profileImageUrl = useMemo(() => {
         if (!user?.profileImage) return null;
-        const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+        const baseUrl = getFileBaseUrl();
         const timestamp = user._updated || 0;
         return `${baseUrl}${user.profileImage}?t=${timestamp}`;
     }, [user?.profileImage, user?._updated]);

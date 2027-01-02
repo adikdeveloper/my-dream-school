@@ -164,6 +164,57 @@ npm start
 
 The application will open in your browser at `http://localhost:3000`.
 
+## 🏫 Ikki filial (branch) bilan ishlash
+
+Bitta frontend (Vercel) ikkita alohida filialga xizmat qiladi: login sahifasida
+**"Filialni tanlang"** tanlovi chiqadi. Har bir filialning o'z backend'i (Render)
+va o'z MongoDB bazasi (Atlas) bo'ladi.
+
+```
+Bitta Vercel frontend
+        ├── 1-filial → Render backend №1 → MongoDB Atlas DB №1
+        └── 2-filial → Render backend №2 → MongoDB Atlas DB №2
+```
+
+### Vercel sozlamalari
+
+`frontend/.env.example` dagi o'zgaruvchilarni Vercel loyihasining
+**Settings → Environment Variables** bo'limiga qo'shing:
+
+```env
+REACT_APP_BRANCH_1_NAME=Asosiy filial
+REACT_APP_BRANCH_1_API_URL=https://my-dream-school.onrender.com/api
+REACT_APP_BRANCH_2_NAME=Ellikqala filiali
+REACT_APP_BRANCH_2_API_URL=https://my-dream-school-ellikqala.onrender.com/api
+```
+
+`REACT_APP_BRANCH_2_API_URL` ga 2-filial Render servisining haqiqiy manzilini
+yozing (oxirida `/api` bo'lishi shart emas — kod o'zi qo'shadi). Manzillarni
+`frontend/src/config/branches.js` faylida ham to'g'ridan-to'g'ri o'zgartirish mumkin.
+
+### 2-filial backend'i (Render)
+
+2-filial uchun alohida Render Web Service yarating (`rootDir: backend`,
+`buildCommand: npm install`, `startCommand: npm start`) va unga alohida
+muhit o'zgaruvchilarini bering:
+
+- `MONGODB_URI` — 2-filialning alohida Atlas bazasi
+- `JWT_SECRET` — 1-filialdan boshqa maxfiy kalit
+- `GEMINI_API_KEY` — alohida kalit (AI limitlari aralashmasligi uchun)
+- `RECAPTCHA_ENABLED`, `RECAPTCHA_REQUIRED`, `RECAPTCHA_SECRET_KEY` — 1-filial
+  bilan bir xil reCAPTCHA sozlamalari (yoki ikkala backendda ham o'chirilgan)
+
+### Subdomain (ixtiyoriy)
+
+`ellikqala.my-dream-school.uz` subdomenini Vercel loyihasiga CNAME qilib
+ulang — sayt shu domendan ochilganda filial avtomatik **Ellikqala filiali**
+bo'lib tanlanadi. `my-dream-school.uz` esa asosiy filial bilan ochiladi.
+reCAPTCHA ishlatilsa, Google reCAPTCHA admin panelida ikkala domenni ham
+ro'yxatga qo'shing.
+
+Filial almashtirilganda eski token o'chiriladi va qayta login talab qilinadi,
+shunda turli bazalardagi hisoblar aralashib ketmaydi.
+
 ## 👥 Demo Accounts
 
 For testing purposes, you can create demo accounts with the following roles:

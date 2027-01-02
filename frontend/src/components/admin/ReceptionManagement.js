@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useData } from '../../context/DataContext';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 
 const EMPTY_FORM = {
   firstName: '', lastName: '', birthDate: '', password: '',
@@ -129,7 +130,7 @@ const ReceptionManagement = () => {
     inactive: receptionists.filter(a => !a.isActive).length,
   }), [receptionists]);
 
-  const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+  const baseUrl = getFileBaseUrl();
 
   return (
     <div className="teacher-management">

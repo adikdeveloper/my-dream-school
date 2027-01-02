@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/authService';
+import { getFileBaseUrl } from '../../config/branches';
 
 const StudentProfile = () => {
   const { user, updateUser, loadUser } = useAuth();
@@ -32,7 +33,7 @@ const StudentProfile = () => {
       });
 
       if (user.profileImage) {
-        const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+        const baseUrl = getFileBaseUrl();
         setImagePreview(`${baseUrl}${user.profileImage}?t=${Date.now()}`);
       }
     }
@@ -86,7 +87,7 @@ const StudentProfile = () => {
 
       // Update local preview first
       if (response.data.profileImage) {
-        const newImageUrl = `${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${response.data.profileImage}?t=${Date.now()}`;
+        const newImageUrl = `${getFileBaseUrl()}${response.data.profileImage}?t=${Date.now()}`;
         setImagePreview(newImageUrl);
       } else {
         setImagePreview(null);
@@ -161,7 +162,7 @@ const StudentProfile = () => {
       });
 
       if (user.profileImage) {
-        const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+        const baseUrl = getFileBaseUrl();
         setImagePreview(`${baseUrl}${user.profileImage}?t=${Date.now()}`);
       } else {
         setImagePreview(null);

@@ -2,11 +2,8 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import axios from 'axios';
 import { sanitizeText, createSafeImageURL, debounce } from '../../utils/sanitization';
 import { usePermissions } from '../../context/PermissionsContext';
+import { getApiBaseUrl, getFileBaseUrl } from '../../config/branches';
 import './MyClass.css';
-
-// Use consistent base URL configuration (matches the rest of the app)
-const API_URL = process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api';
-const BASE_URL = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
 
 const MyClass = () => {
   const { can } = usePermissions();
@@ -71,7 +68,7 @@ const MyClass = () => {
         return;
       }
 
-      const response = await axios.get(`${API_URL}/classes/my-class/info`, {
+      const response = await axios.get(`${getApiBaseUrl()}/classes/my-class/info`, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 30000 // 30 second timeout for slow connections
       });
@@ -183,7 +180,7 @@ const MyClass = () => {
   const renderAvatar = useCallback((imagePath, firstName, lastName, size = 'medium', imageId) => {
     const initials = getInitials(firstName, lastName);
     const hasError = imageErrors.has(imageId);
-    const { imageURL, shouldUseImage } = createSafeImageURL(imagePath, BASE_URL, initials);
+    const { imageURL, shouldUseImage } = createSafeImageURL(imagePath, getFileBaseUrl(), initials);
 
     const avatarClass = size === 'large'
       ? 'my-class-modal-avatar'

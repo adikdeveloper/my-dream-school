@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import { getFileBaseUrl } from '../../config/branches';
 import Logo from './Logo';
 
 const Header = ({ title, subtitle }) => {
@@ -8,7 +9,7 @@ const Header = ({ title, subtitle }) => {
   // Generate profile image URL with cache busting (SAME AS ADMIN DASHBOARD)
   const profileImageUrl = useMemo(() => {
     if (!user?.profileImage) return null;
-    const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+    const baseUrl = getFileBaseUrl();
     const timestamp = user._updated || Date.now();
     return `${baseUrl}${user.profileImage}?t=${timestamp}`;
   }, [user?.profileImage, user?._updated]);

@@ -2,12 +2,11 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { api } from '../../services/authService';
 import apiService from '../../services/apiService';
 import { useAuth } from '../../context/AuthContext';
+import { getFileBaseUrl } from '../../config/branches';
 import './Homework.css';
 
 // MongoDB ObjectId validation regex
 const isValidObjectId = (id) => /^[0-9a-fA-F]{24}$/.test(id);
-// Biriktirma fayllar uchun asosiy URL (rasmlar bilan bir xil)
-const FILE_BASE = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
 
 const Homework = () => {
   useAuth();
@@ -530,7 +529,7 @@ const Homework = () => {
                   {selectedAssignment.mySubmission?.attachmentUrl && (
                     <a
                       className="attachment-link"
-                      href={`${FILE_BASE}${selectedAssignment.mySubmission.attachmentUrl}`}
+                      href={`${getFileBaseUrl()}${selectedAssignment.mySubmission.attachmentUrl}`}
                       target="_blank"
                       rel="noreferrer"
                     >
@@ -573,7 +572,7 @@ const Homework = () => {
                     ) : selectedAssignment.mySubmission?.attachmentUrl ? (
                       <a
                         className="attachment-link"
-                        href={`${FILE_BASE}${selectedAssignment.mySubmission.attachmentUrl}`}
+                        href={`${getFileBaseUrl()}${selectedAssignment.mySubmission.attachmentUrl}`}
                         target="_blank"
                         rel="noreferrer"
                       >

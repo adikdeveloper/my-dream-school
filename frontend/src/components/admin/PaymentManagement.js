@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import apiService from '../../services/apiService';
+import { getApiBaseUrl, getFileBaseUrl } from '../../config/branches';
 import PaymentReceipt from './PaymentReceipt';
 import LoadingOverlay from '../common/LoadingOverlay';
 import { Can } from '../../context/PermissionsContext';
@@ -191,8 +192,7 @@ const PaymentManagement = ({ initialTab }) => {
     try {
       const [year, month] = monthStr.split('-');
       const token = localStorage.getItem('token');
-      const API_URL = process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api';
-      const response = await fetch(`${API_URL}/salary/monthly/${year}/${parseInt(month)}?teacherId=${teacherId}`, {
+            const response = await fetch(`${getApiBaseUrl()}/salary/monthly/${year}/${parseInt(month)}?teacherId=${teacherId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (response.ok) {
@@ -869,7 +869,7 @@ const PaymentManagement = ({ initialTab }) => {
                                 <div
                                   className="student-avatar"
                                   style={payment.studentId?.profileImage ? {
-                                    backgroundImage: `url(${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${payment.studentId.profileImage})`,
+                                    backgroundImage: `url(${getFileBaseUrl()}${payment.studentId.profileImage})`,
                                     backgroundSize: 'cover',
                                     backgroundPosition: 'center'
                                   } : {}}

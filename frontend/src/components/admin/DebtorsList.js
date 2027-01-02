@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useData } from '../../context/DataContext';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 import StudentPayments from './StudentPayments';
 
 const DebtorsList = () => {
@@ -304,7 +305,7 @@ const DebtorsList = () => {
                           <div className="student-cell">
                             <div className="student-avatar" style={{
                               backgroundImage: student.profileImage
-                                ? `url(${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${student.profileImage})`
+                                ? `url(${getFileBaseUrl()}${student.profileImage})`
                                 : 'none',
                               backgroundSize: 'cover',
                               backgroundPosition: 'center'
@@ -380,7 +381,7 @@ const DebtorsList = () => {
                     <div className="card-header">
                       <div className="card-avatar" style={{
                         backgroundImage: student.profileImage
-                          ? `url(${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${student.profileImage})`
+                          ? `url(${getFileBaseUrl()}${student.profileImage})`
                           : 'none',
                         backgroundSize: 'cover',
                         backgroundPosition: 'center'

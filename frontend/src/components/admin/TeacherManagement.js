@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 import TeacherProfile from './TeacherProfile';
 
 const teacherProfileFields = [
@@ -574,7 +575,7 @@ const TeacherManagement = () => {
                       <td>
                         <div className="teacher-cell">
                           <div className="teacher-avatar" style={teacher.profileImage ? {
-                            backgroundImage: `url(${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${teacher.profileImage})`,
+                            backgroundImage: `url(${getFileBaseUrl()}${teacher.profileImage})`,
                             backgroundSize: 'cover',
                             backgroundPosition: 'center',
                             color: 'transparent'
@@ -665,7 +666,7 @@ const TeacherManagement = () => {
                 <div key={teacher._id} className={`teacher-card ${!teacher.isActive ? 'card-inactive' : ''}`}>
                   <div className="card-header">
                     <div className="card-avatar" style={teacher.profileImage ? {
-                      backgroundImage: `url(${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${teacher.profileImage})`,
+                      backgroundImage: `url(${getFileBaseUrl()}${teacher.profileImage})`,
                       backgroundSize: 'cover',
                       backgroundPosition: 'center',
                       color: 'transparent'

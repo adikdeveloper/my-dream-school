@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Can } from '../../context/PermissionsContext';
 import axios from 'axios';
-
-const API_URL = process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api';
+import { getApiBaseUrl } from '../../config/branches';
 
 const StudentFeeSettings = () => {
   const [students, setStudents] = useState([]);
@@ -40,7 +39,7 @@ const StudentFeeSettings = () => {
   const fetchStudents = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get(`${API_URL}/users/students`, {
+      const response = await axios.get(`${getApiBaseUrl()}/users/students`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setStudents(response.data);
@@ -51,7 +50,7 @@ const StudentFeeSettings = () => {
   const fetchStudentFees = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await axios.get(`${API_URL}/student-fees`, {
+      const response = await axios.get(`${getApiBaseUrl()}/student-fees`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       setStudentFees(response.data);
@@ -94,12 +93,12 @@ const StudentFeeSettings = () => {
       const token = localStorage.getItem('token');
 
       if (editingFee) {
-        await axios.put(`${API_URL}/student-fees/${editingFee._id}`, formData, {
+        await axios.put(`${getApiBaseUrl()}/student-fees/${editingFee._id}`, formData, {
           headers: { Authorization: `Bearer ${token}` }
         });
         alert('O\'qish narxi muvaffaqiyatli yangilandi!');
       } else {
-        await axios.post(`${API_URL}/student-fees`, formData, {
+        await axios.post(`${getApiBaseUrl()}/student-fees`, formData, {
           headers: { Authorization: `Bearer ${token}` }
         });
         alert('O\'qish narxi muvaffaqiyatli qo\'shildi!');
@@ -117,7 +116,7 @@ const StudentFeeSettings = () => {
 
     try {
       const token = localStorage.getItem('token');
-      await axios.delete(`${API_URL}/student-fees/${feeId}`, {
+      await axios.delete(`${getApiBaseUrl()}/student-fees/${feeId}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       alert('O\'qish narxi muvaffaqiyatli o\'chirildi!');

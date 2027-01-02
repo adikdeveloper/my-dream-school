@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Routes, Route, Navigate, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { getFileBaseUrl } from '../../config/branches';
 import Logo from '../../components/common/Logo';
 import NotificationBell from '../../components/common/NotificationBell';
 import TeacherHome from '../../components/teacher/TeacherHome';
@@ -126,7 +127,7 @@ const TeacherDashboard = () => {
 
   const profileImageUrl = useMemo(() => {
     if (!user?.profileImage) return null;
-    const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+    const baseUrl = getFileBaseUrl();
     return `${baseUrl}${user.profileImage}?t=${user._updated || Date.now()}`;
   }, [user?.profileImage, user?._updated]);
 

@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 import { formatUzLongDate, formatUzShortDate } from '../../utils/uzDate';
 import TeacherUiIcon from '../teacher/TeacherUiIcon';
 import '../teacher/ProAvatar.css';
@@ -90,7 +91,7 @@ const ROOM_ICONS = {
 };
 
 const RoomAvatar = ({ room, displayName, displayAvatar, size, isPro = false }) => {
-  const apiHost = (process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api').replace(/\/api$/, '');
+  const apiHost = getFileBaseUrl();
   const style = {};
   let initials = '?';
   if (room.type === 'private') {
@@ -272,7 +273,7 @@ const MessageBubble = ({ message, prevMessage, currentUserId, onReply, onEdit, o
   const isOwn = String(message.sender?._id) === String(currentUserId);
   const showSender = !isOwn && roomType !== 'private' && (!prevMessage || String(prevMessage.sender?._id) !== String(message.sender?._id));
   const sender = message.sender || {};
-  const apiHost = (process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api').replace(/\/api$/, '');
+  const apiHost = getFileBaseUrl();
   const menuRef = useRef(null);
   const isMenuOpen = activeMenuMsgId === message._id;
   const isSticker = message.messageType === 'sticker' && message.sticker;

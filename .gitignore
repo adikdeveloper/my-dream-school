@@ -7,7 +7,6 @@ node_modules/
 .env
 .env.local
 .env.production
-.env.example
 backend/.env
 frontend/.env
 deploy/.env*

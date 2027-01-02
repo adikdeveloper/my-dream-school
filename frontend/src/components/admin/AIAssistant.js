@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import apiService from '../../services/apiService';
 import { useAuth } from '../../context/AuthContext';
+import { getFileBaseUrl } from '../../config/branches';
 import AIAvatar from './AIAvatar';
 import './AIAssistant.css';
 import './AIAssistant.director.css';
@@ -341,7 +342,7 @@ const AIAssistant = () => {
 
   const userProfileImageUrl = useMemo(() => {
     if (!user?.profileImage) return null;
-    const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+    const baseUrl = getFileBaseUrl();
     const timestamp = user?._updated || Date.now();
     return `${baseUrl}${user.profileImage}?t=${timestamp}`;
   }, [user?.profileImage, user?._updated]);

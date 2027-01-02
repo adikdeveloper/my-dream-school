@@ -113,6 +113,68 @@
   margin-top: 1.5rem;
 }
 
+.branchField {
+  margin-bottom: 1.5rem;
+}
+
+.branchSelectWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.06) 0%, rgba(99, 102, 241, 0.06) 100%);
+  border: 2px solid #dbeafe;
+  border-radius: 14px;
+  transition: all 0.2s ease;
+}
+
+.branchSelectWrap:focus-within {
+  border-color: #3b82f6;
+  background: #ffffff;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+
+.branchSelect {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0.875rem 2.5rem 0.875rem 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1e293b;
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+}
+
+.branchSelect:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.branchSelect option {
+  background: #ffffff;
+  color: #1e293b;
+  font-weight: 500;
+}
+
+.branchChevron {
+  position: absolute;
+  right: 1rem;
+  color: #64748b;
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.branchHint {
+  margin: 0.5rem 0 0 0.25rem;
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
 .formLabel {
   display: block;
   font-size: 0.875rem;
@@ -433,6 +495,30 @@
 
   .loginForm {
     margin-top: 1rem;
+  }
+
+  .branchField {
+    margin-bottom: 1rem;
+  }
+
+  .branchSelectWrap {
+    border-radius: 10px;
+    border-width: 1.5px;
+  }
+
+  .branchSelect {
+    padding: 0.625rem 2rem 0.625rem 0;
+    font-size: 14px;
+  }
+
+  .branchChevron {
+    right: 0.75rem;
+    font-size: 0.75rem;
+  }
+
+  .branchHint {
+    margin-top: 0.375rem;
+    font-size: 0.6875rem;
   }
 
   .formLabel {

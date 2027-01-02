@@ -4,13 +4,12 @@ import { api } from '../../services/authService';
 import { Can } from '../../context/PermissionsContext';
 import { useAuth } from '../../context/AuthContext';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 import { formatUzShortDate } from '../../utils/uzDate';
 import styles from './Assignments.module.css';
 import './AssignmentsPro.css';
 import TeacherUiIcon from './TeacherUiIcon';
 
-// Biriktirma fayllar uchun asosiy URL
-const FILE_BASE = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
 
 const Assignments = () => {
   const { user } = useAuth();
@@ -349,7 +348,7 @@ const Assignments = () => {
                               )}
                               {submission.attachmentUrl && (
                                 <a
-                                  href={`${FILE_BASE}${submission.attachmentUrl}`}
+                                  href={`${getFileBaseUrl()}${submission.attachmentUrl}`}
                                   target="_blank"
                                   rel="noreferrer"
                                   className={styles.attachmentLink}

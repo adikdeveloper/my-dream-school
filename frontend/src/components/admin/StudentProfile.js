@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 
 const StudentProfile = ({ student, isOpen, onClose, onUpdate, mode = 'view' }) => {
   const [isEditing, setIsEditing] = useState(mode === 'edit');
@@ -69,7 +70,7 @@ const StudentProfile = ({ student, isOpen, onClose, onUpdate, mode = 'view' }) =
       if (student.profileImage) {
         const imageUrl = student.profileImage.startsWith('http')
           ? student.profileImage
-          : `${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${student.profileImage}`;
+          : `${getFileBaseUrl()}${student.profileImage}`;
         setImagePreview(imageUrl);
       } else {
         setImagePreview(null);

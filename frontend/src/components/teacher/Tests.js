@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import axios from 'axios';
+import { getApiBaseUrl } from '../../config/branches';
 import styles from './Tests.module.css';
 import { formatUzShortDate } from '../../utils/uzDate';
 import TeacherUiIcon from './TeacherUiIcon';
@@ -110,7 +111,7 @@ const Tests = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.get(
-        `${process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api'}/tests/teacher/assigned`,
+        `${getApiBaseUrl()}/tests/teacher/assigned`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setClasses(response.data.classes);
@@ -134,7 +135,7 @@ const Tests = () => {
       if (selectedSubject) params.append('subjectId', selectedSubject);
 
       const response = await axios.get(
-        `${process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api'}/tests/teacher?${params}`,
+        `${getApiBaseUrl()}/tests/teacher?${params}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setTests(response.data);
@@ -149,7 +150,7 @@ const Tests = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.get(
-        `${process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api'}/classes/${classId}`,
+        `${getApiBaseUrl()}/classes/${classId}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setStudents(response.data.students || []);
@@ -350,7 +351,7 @@ const Tests = () => {
     try {
       const token = localStorage.getItem('token');
       const response = await axios.post(
-        `${process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api'}/upload/image`,
+        `${getApiBaseUrl()}/upload/image`,
         formData,
         {
           headers: {
@@ -468,7 +469,7 @@ const Tests = () => {
       };
 
       await axios.post(
-        `${process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api'}/tests`,
+        `${getApiBaseUrl()}/tests`,
         testData,
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -503,7 +504,7 @@ const Tests = () => {
       setError('');
       const token = localStorage.getItem('token');
       await axios.put(
-        `${process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api'}/tests/${editingTest._id}`,
+        `${getApiBaseUrl()}/tests/${editingTest._id}`,
         editFormData,
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -540,7 +541,7 @@ const Tests = () => {
       setError('');
       const token = localStorage.getItem('token');
       await axios.delete(
-        `${process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api'}/tests/${testToDelete._id}`,
+        `${getApiBaseUrl()}/tests/${testToDelete._id}`,
         { headers: { Authorization: `Bearer ${token}` } }
       );
       setSuccess('Test muvaffaqiyatli o\'chirildi!');
@@ -588,7 +589,7 @@ const Tests = () => {
       setError('');
       const token = localStorage.getItem('token');
       const response = await axios.post(
-        `${process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api'}/tests/${selectedTest._id}/results`,
+        `${getApiBaseUrl()}/tests/${selectedTest._id}/results`,
         { studentId, score: Number(score) },
         { headers: { Authorization: `Bearer ${token}` } }
       );

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { useData } from '../../context/DataContext';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 
 // Har bir xodim turi uchun rol va matnlar. Route :type qiymatiga mos keladi.
 const STAFF_CONFIG = {
@@ -144,7 +145,7 @@ const StaffManagement = () => {
     inactive: staffList.filter(a => !a.isActive).length,
   }), [staffList]);
 
-  const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+  const baseUrl = getFileBaseUrl();
 
   return (
     <div className="teacher-management">

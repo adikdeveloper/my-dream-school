@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useData } from '../../context/DataContext';
 import { Can } from '../../context/PermissionsContext';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 
 const ScheduleManagement = () => {
   const { setLoading, setError } = useData();
@@ -1462,7 +1463,7 @@ const ScheduleManagement = () => {
                     <div className="teacher-avatar">
                       {teacherData.teacher.profileImage ? (
                         <img
-                          src={`${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${teacherData.teacher.profileImage}`}
+                          src={`${getFileBaseUrl()}${teacherData.teacher.profileImage}`}
                           alt=""
                         />
                       ) : (

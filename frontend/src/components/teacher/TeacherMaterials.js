@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 import { formatUzShortDate } from '../../utils/uzDate';
 import ProGate from './ProGate';
 import TeacherUiIcon from './TeacherUiIcon';
 import './TeacherMaterials.css';
 
-const FILE_BASE = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const MAX_FILE_MB = 10;
 const ACCEPT_ATTR = '.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.epub,.mobi,.rtf,.odt,.ods,.odp,.zip,.rar,.7z,.jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.mov,.avi,.mkv,.mp3,.wav,.ogg,.m4a';
@@ -48,7 +48,7 @@ const iconForMaterial = (material) => {
 const absoluteUrl = (url) => {
   if (!url) return '#';
   if (/^https?:\/\//i.test(url)) return url;
-  return `${FILE_BASE}${url}`;
+  return `${getFileBaseUrl()}${url}`;
 };
 
 const TeacherMaterials = () => {

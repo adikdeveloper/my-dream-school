@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { api } from '../../services/authService';
+import { getFileBaseUrl } from '../../config/branches';
 
 // Rol nomlarini o'zbekchaga tarjima
 const ROLE_UZ = {
@@ -106,7 +107,7 @@ const Profile = () => {
   const [showPasswordChange, setShowPasswordChange] = useState(false);
   const [profileImage, setProfileImage] = useState(null);
   const [imagePreview, setImagePreview] = useState(user?.profileImage ?
-    `${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${user.profileImage}?t=${Date.now()}` : null
+    `${getFileBaseUrl()}${user.profileImage}?t=${Date.now()}` : null
   );
   const [showImageModal, setShowImageModal] = useState(false);
   const [removeProfileImage, setRemoveProfileImage] = useState(false);
@@ -193,7 +194,7 @@ const Profile = () => {
 
       // Update local preview with cache busting
       if (response.data.profileImage) {
-        const newImageUrl = `${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${response.data.profileImage}?t=${Date.now()}`;
+        const newImageUrl = `${getFileBaseUrl()}${response.data.profileImage}?t=${Date.now()}`;
         setImagePreview(newImageUrl);
       } else {
         setImagePreview(null);
@@ -298,7 +299,7 @@ const Profile = () => {
     setRemoveProfileImage(false);
     // Reset image preview to original with cache busting
     if (user?.profileImage) {
-      setImagePreview(`${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${user.profileImage}?t=${user._updated || Date.now()}`);
+      setImagePreview(`${getFileBaseUrl()}${user.profileImage}?t=${user._updated || Date.now()}`);
     } else {
       setImagePreview(null);
     }

@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Routes, Route, Navigate, NavLink, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { getFileBaseUrl } from '../../config/branches';
 import Logo from '../../components/common/Logo';
 import AdminHome from '../../components/admin/AdminHome';
 import StudentManagement from '../../components/admin/StudentManagement';
@@ -324,7 +325,7 @@ const DirectorDashboard = ({ basePath = '/director' }) => {
   // Generate profile image URL with cache busting
   const profileImageUrl = useMemo(() => {
     if (!user?.profileImage) return null;
-    const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+    const baseUrl = getFileBaseUrl();
     // Use _updated timestamp if available, otherwise use a stable default
     const timestamp = user._updated || 0;
     return `${baseUrl}${user.profileImage}?t=${timestamp}`;

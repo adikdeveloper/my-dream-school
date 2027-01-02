@@ -2,6 +2,7 @@ import { formatUzShortDate } from '../../utils/uzDate';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import PropTypes from 'prop-types';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 
 // Password validation utility
 const validatePassword = (password) => {
@@ -16,7 +17,7 @@ const buildImageUrl = (imagePath) => {
   if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
     return imagePath;
   }
-  const baseUrl = process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com';
+  const baseUrl = getFileBaseUrl();
   return `${baseUrl}${imagePath}`;
 };
 

@@ -1,10 +1,8 @@
 import axios from 'axios';
-
-const API_URL = process.env.REACT_APP_API_URL || 'https://my-dream-school.onrender.com/api';
+import { getApiBaseUrl } from '../config/branches';
 
 // Create axios instance
 const api = axios.create({
-  baseURL: API_URL,
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
@@ -14,6 +12,9 @@ const api = axios.create({
 // Add token to requests
 api.interceptors.request.use(
   (config) => {
+    // Tanlangan filialning API manziliga yuboramiz
+    config.baseURL = getApiBaseUrl();
+
     const token = localStorage.getItem('token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;

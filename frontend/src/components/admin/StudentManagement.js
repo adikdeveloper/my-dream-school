@@ -4,6 +4,7 @@ import { useData } from '../../context/DataContext';
 import { useAuth } from '../../context/AuthContext';
 import { Can } from '../../context/PermissionsContext';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 import StudentProfile from './StudentProfile';
 import StudentPayments from './StudentPayments';
 import LoadingOverlay from '../common/LoadingOverlay';
@@ -476,7 +477,7 @@ const StudentManagement = () => {
                       <td>
                         <div className="student-cell">
                           <div className="student-avatar" style={student.profileImage ? {
-                            backgroundImage: `url(${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${student.profileImage})`,
+                            backgroundImage: `url(${getFileBaseUrl()}${student.profileImage})`,
                             backgroundSize: 'cover',
                             backgroundPosition: 'center',
                             color: 'transparent'
@@ -592,7 +593,7 @@ const StudentManagement = () => {
                 <div key={student._id} className={`student-card ${!student.isActive ? 'card-inactive' : ''}`}>
                   <div className="card-header">
                     <div className="card-avatar" style={student.profileImage ? {
-                      backgroundImage: `url(${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${student.profileImage})`,
+                      backgroundImage: `url(${getFileBaseUrl()}${student.profileImage})`,
                       backgroundSize: 'cover',
                       backgroundPosition: 'center',
                       color: 'transparent'

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { api } from '../../services/authService';
 import apiService from '../../services/apiService';
+import { getFileBaseUrl } from '../../config/branches';
 import { usePermissions } from '../../context/PermissionsContext';
 import { formatUzLongDate } from '../../utils/uzDate';
 import styles from './StudentLists.module.css';
@@ -440,7 +441,7 @@ const StudentLists = () => {
                           <div className={styles.studentAvatar}>
                             {student.profileImage ? (
                               <img
-                                src={`${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${student.profileImage}`}
+                                src={`${getFileBaseUrl()}${student.profileImage}`}
                                 alt={`${student.firstName} ${student.lastName}`}
                                 onError={(e) => {
                                   e.target.style.display = 'none';
@@ -482,7 +483,7 @@ const StudentLists = () => {
                       <div className={styles.studentAvatar}>
                         {student.profileImage ? (
                           <img
-                            src={`${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${student.profileImage}`}
+                            src={`${getFileBaseUrl()}${student.profileImage}`}
                             alt={`${student.firstName} ${student.lastName}`}
                             onError={(e) => {
                               e.target.style.display = 'none';
@@ -582,7 +583,7 @@ const StudentLists = () => {
               <div className={styles.profileAvatarLarge}>
                 {selectedStudent.profileImage ? (
                   <img
-                    src={`${process.env.REACT_APP_API_URL?.replace('/api', '') || 'https://my-dream-school.onrender.com'}${selectedStudent.profileImage}`}
+                    src={`${getFileBaseUrl()}${selectedStudent.profileImage}`}
                     alt={`${selectedStudent.firstName} ${selectedStudent.lastName}`}
                     onError={(e) => {
                       e.target.style.display = 'none';
